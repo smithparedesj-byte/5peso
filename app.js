@@ -59,3 +59,45 @@ document.getElementById("logout").onclick = async () => {
 };
 
 checkSession();
+
+document.getElementById("searchButton").onclick = async () => {
+  const username = document
+    .getElementById("searchUsername")
+    .value.trim();
+
+  const results = document.getElementById("searchResults");
+  results.textContent = "Buscando...";
+
+  if (!username) {
+    results.textContent = "Escribe un nombre.";
+    return;
+  }
+
+  const { data, error } = await db
+    .from("profiles")
+    .select("id, username, display_name")
+    .ilike("username", `%${username}%`)
+    .limit(10);
+
+  if (error) {
+    results.textContent = "Error: " + error.message;
+    return;
+  }
+
+  const users = data.filter(
+    user => user.id !== (await db.auth.getUser()).data.user?.id
+  );
+
+  results.innerHTML = "";
+
+  if (!users.length) {
+    results.textContent = "No se encontraron usuarios.";
+    return;
+  }
+
+  users.forEach(user => {
+    const item = document.createElement("p");
+    item.textContent = user.display_name || user.username;
+    results.appendChild(item);
+  });
+};
