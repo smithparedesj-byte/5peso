@@ -1,18 +1,61 @@
-import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
-const URL='https://taangabvtzpehpsalish.supabase.co';
-const KEY='PEGA_AQUI_TU_CLAVE_SB_PUBLISHABLE';
-const db=createClient(URL,KEY,{auth:{detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
-const $=x=>document.getElementById(x);let user=null,active=null;
-async function refresh(){const {data:{session}}=await db.auth.getSession();user=session?.user||null;$('auth').hidden=!!user;$('app').hidden=!user;if(user){$('who').textContent=user.email;loadChats();}}
-$('signup').onclick=async()=>{let email=$('email').value.trim(),password=$('password').value;if(!email||password.length<8){$('authStatus').textContent='Escribe tu correo y una contraseña de al menos 8 caracteres.';return;}let {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}});$('authStatus').textContent=error?error.message:(data.session?'Cuenta creada.':'Revisa tu correo y confirma tu cuenta con el mensaje más reciente.');};
-$('login').onclick=async()=>{let {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('authStatus').textContent=error?error.message:'Sesión iniciada';if(!error)refresh();};
-$('logout').onclick=async()=>{await db.auth.signOut();refresh();};
-db.auth.onAuthStateChange((_e,s)=>setTimeout(()=>{user=s?.user||null;$('auth').hidden=!!user;$('app').hidden=!user;if(user){$('who').textContent=user.email;loadChats();}},0));
-async function loadChats(){let {data,error}=await db.from('conversation_members').select('conversation_id').eq('user_id',user.id);if(error){$('chatList').textContent='No se pudieron cargar chats. Revisaremos los permisos.';return;}if(!data?.length){$('chatList').textContent='Todavía no tienes chats. Tu cuenta está conectada; falta activar la creación segura de conversaciones.';return;}let ids=data.map(x=>x.conversation_id);let r=await db.from('conversations').select('*').in('id',ids);$('chatList').innerHTML='';(r.data||[]).forEach(c=>{let b=document.createElement('button');b.textContent='💬　'+(c.name||'Chat');b.style='display:block;width:100%;text-align:left;background:#1a1425;margin:8px 0;padding:17px';b.onclick=()=>openChat(c);$('chatList').append(b);});}
-async function openChat(c){active=c;$('chats').hidden=true;$('status').hidden=true;$('calls').hidden=true;$('conversation').hidden=false;$('chatTitle').textContent=c.name||'Conversación';loadMessages();}
-async function loadMessages(){let {data,error}=await db.from('messages').select('*').eq('conversation_id',active.id).order('created_at');let box=$('messages');box.innerHTML='';if(error){box.textContent='No se pudieron cargar mensajes.';return;}(data||[]).forEach(m=>{let d=document.createElement('div');d.className='bubble'+(m.sender_id===user.id?' mine':'');d.textContent=m.content;box.append(d);});}
-$('send').onsubmit=async e=>{e.preventDefault();let content=$('message').value.trim();if(!content||!active)return;let {error}=await db.from('messages').insert({conversation_id:active.id,sender_id:user.id,content});if(error){alert('No se pudo enviar. Hay que revisar las políticas de Supabase.');return;}$('message').value='';loadMessages();};
-$('back').onclick=()=>{$('conversation').hidden=true;$('chats').hidden=false;};
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{['chats','status','calls','conversation'].forEach(id=>$(id).hidden=id!==b.dataset.tab);});
-$('newChat').onclick=()=>alert('El siguiente paso será activar nuevo chat y grupos con permisos seguros.');
-refresh();
+
+const SUPABASE_URL = "https://taangabvtzpehpsalish.supabase.co";
+
+// Pega aquí tu clave sb_publishable de Supabase.
+const SUPABASE_KEY = "PEGA_TU_CLAVE_AQUI";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const login = document.getElementById("login");
+const app = document.getElementById("app");
+const message = document.getElementById("message");
+
+async function checkSession() {
+  const { data } = await db.auth.getSession();
+  showApp(!!data.session);
+}
+
+function showApp(active) {
+  login.hidden = active;
+  app.hidden = !active;
+}
+
+document.getElementById("signup").onclick = async () => {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  const { data, error } = await db.auth.signUp({
+    email,
+    password
+  });
+
+  message.textContent = error
+    ? error.message
+    : "Revisa tu correo para confirmar tu cuenta.";
+};
+
+document.getElementById("signin").onclick = async () => {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  const { data, error } = await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  message.textContent = error
+    ? error.message
+    : "¡Bienvenido a 5 PESO!";
+
+  if (!error) showApp(true);
+};
+
+document.getElementById("logout").onclick = async () => {
+  await db.auth.signOut();
+  showApp(false);
+};
+
+checkSession();
