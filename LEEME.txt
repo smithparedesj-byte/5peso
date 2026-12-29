@@ -1,13 +1,11 @@
-5 PESO — paquete inicial conectado a tu proyecto Supabase
+5 PESO — nueva interfaz morado y negro, estilo aplicación de mensajería.
 
-1. Abre app.js.
-2. Busca PEGA_AQUI_TU_CLAVE_SB_PUBLISHABLE.
-3. Pega ahí la clave que empieza por sb_publishable_.
-4. NO pegues nunca una clave sb_secret_ ni service_role en esta aplicación.
-5. Publica estos archivos en un hosting HTTPS (por ejemplo GitHub Pages, Netlify o Vercel).
+Para actualizar GitHub:
+1. Descomprime este ZIP.
+2. Abre tu repositorio 5peso.
+3. Sube estos archivos y reemplaza los anteriores.
+4. En app.js, cambia PEGA_AQUI_TU_CLAVE_SB_PUBLISHABLE por tu clave sb_publishable_.
+5. Commit changes.
 
-IMPORTANTE:
-- Este paquete incluye registro/inicio de sesión y muro de publicaciones conectado a Supabase.
-- No incluye todavía chats privados ni grupos; esos se activarán en el siguiente paso.
-- Si activaste confirmación por correo, el usuario debe confirmar su correo antes de iniciar sesión.
-- Antes de abrir el registro al público, revisa las políticas RLS de Supabase y añade controles de bloqueo/reporte y moderación.
+No compartas claves sb_secret_ ni service_role.
+La interfaz de mensajería y la sesión están preparadas. Crear nuevos chats/grupos requiere terminar las políticas RLS de Supabase; estados y llamadas son pantallas, no funciones activas todavía. Prueba primero con datos no sensibles.

@@ -1,77 +1,18 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-
-// Project URL already entered. Add your sb_publishable_ key between the quotes below.
-const SUPABASE_URL = 'https://taangabvtzpehpsalish.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wKhczy1824N72zafoUEgqA_VwVX7QbG';
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-const $ = (id) => document.getElementById(id);
-let currentUser = null;
-
-function status(id, message) { $(id).textContent = message; }
-
-async function refreshSession() {
-  const { data: { session } } = await supabase.auth.getSession();
-  currentUser = session?.user ?? null;
-  $('auth').hidden = !!currentUser;
-  $('app').hidden = !currentUser;
-  if (currentUser) {
-    $('who').textContent = currentUser.email;
-    await loadFeed();
-  }
-}
-
-$('signup').addEventListener('click', async () => {
-  const email = $('email').value.trim();
-  const password = $('password').value;
-  if (!email || password.length < 8) return status('authStatus', 'Escribe tu correo y una contraseña de al menos 8 caracteres.');
-  const { error } = await supabase.auth.signUp({ email, password });
-  status('authStatus', error ? error.message : 'Cuenta creada. Revisa tu correo para confirmar el registro y luego inicia sesión.');
-});
-
-$('login').addEventListener('click', async () => {
-  const { error } = await supabase.auth.signInWithPassword({
-    email: $('email').value.trim(), password: $('password').value
-  });
-  status('authStatus', error ? error.message : 'Sesión iniciada.');
-  if (!error) await refreshSession();
-});
-
-$('logout').addEventListener('click', async () => {
-  await supabase.auth.signOut();
-  await refreshSession();
-});
-
-$('publish').addEventListener('click', async () => {
-  const content = $('postText').value.trim();
-  if (!content) return status('postStatus', 'Escribe algo antes de publicar.');
-  const { error } = await supabase.from('posts').insert({ user_id: currentUser.id, content });
-  status('postStatus', error ? error.message : '¡Publicación compartida!');
-  if (!error) { $('postText').value = ''; await loadFeed(); }
-});
-
-async function loadFeed() {
-  const { data, error } = await supabase.from('posts').select('id, content, created_at, user_id').order('created_at', { ascending: false }).limit(50);
-  if (error) { $('feed').textContent = 'No se pudo cargar el muro: ' + error.message; return; }
-  $('feed').innerHTML = '';
-  if (!data.length) { $('feed').textContent = 'Todavía no hay publicaciones. ¡Sé el primero!'; return; }
-  for (const item of data) {
-    const article = document.createElement('article');
-    article.className = 'post';
-    const content = document.createElement('div');
-    content.textContent = item.content;
-    const meta = document.createElement('div');
-    meta.className = 'muted';
-    meta.textContent = new Date(item.created_at).toLocaleString();
-    article.append(content, meta);
-    $('feed').append(article);
-  }
-}
-
-supabase.auth.onAuthStateChange((_event, session) => {
-  currentUser = session?.user ?? null;
-  $('auth').hidden = !!currentUser;
-  $('app').hidden = !currentUser;
-  if (currentUser) { $('who').textContent = currentUser.email; loadFeed(); }
-});
-refreshSession();
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+const URL='https://taangabvtzpehpsalish.supabase.co';
+const KEY='PEGA_AQUI_TU_CLAVE_SB_PUBLISHABLE';
+const db=createClient(URL,KEY,{auth:{detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
+const $=x=>document.getElementById(x);let user=null,active=null;
+async function refresh(){const {data:{session}}=await db.auth.getSession();user=session?.user||null;$('auth').hidden=!!user;$('app').hidden=!user;if(user){$('who').textContent=user.email;loadChats();}}
+$('signup').onclick=async()=>{let email=$('email').value.trim(),password=$('password').value;if(!email||password.length<8){$('authStatus').textContent='Escribe tu correo y una contraseña de al menos 8 caracteres.';return;}let {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}});$('authStatus').textContent=error?error.message:(data.session?'Cuenta creada.':'Revisa tu correo y confirma tu cuenta con el mensaje más reciente.');};
+$('login').onclick=async()=>{let {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('authStatus').textContent=error?error.message:'Sesión iniciada';if(!error)refresh();};
+$('logout').onclick=async()=>{await db.auth.signOut();refresh();};
+db.auth.onAuthStateChange((_e,s)=>setTimeout(()=>{user=s?.user||null;$('auth').hidden=!!user;$('app').hidden=!user;if(user){$('who').textContent=user.email;loadChats();}},0));
+async function loadChats(){let {data,error}=await db.from('conversation_members').select('conversation_id').eq('user_id',user.id);if(error){$('chatList').textContent='No se pudieron cargar chats. Revisaremos los permisos.';return;}if(!data?.length){$('chatList').textContent='Todavía no tienes chats. Tu cuenta está conectada; falta activar la creación segura de conversaciones.';return;}let ids=data.map(x=>x.conversation_id);let r=await db.from('conversations').select('*').in('id',ids);$('chatList').innerHTML='';(r.data||[]).forEach(c=>{let b=document.createElement('button');b.textContent='💬　'+(c.name||'Chat');b.style='display:block;width:100%;text-align:left;background:#1a1425;margin:8px 0;padding:17px';b.onclick=()=>openChat(c);$('chatList').append(b);});}
+async function openChat(c){active=c;$('chats').hidden=true;$('status').hidden=true;$('calls').hidden=true;$('conversation').hidden=false;$('chatTitle').textContent=c.name||'Conversación';loadMessages();}
+async function loadMessages(){let {data,error}=await db.from('messages').select('*').eq('conversation_id',active.id).order('created_at');let box=$('messages');box.innerHTML='';if(error){box.textContent='No se pudieron cargar mensajes.';return;}(data||[]).forEach(m=>{let d=document.createElement('div');d.className='bubble'+(m.sender_id===user.id?' mine':'');d.textContent=m.content;box.append(d);});}
+$('send').onsubmit=async e=>{e.preventDefault();let content=$('message').value.trim();if(!content||!active)return;let {error}=await db.from('messages').insert({conversation_id:active.id,sender_id:user.id,content});if(error){alert('No se pudo enviar. Hay que revisar las políticas de Supabase.');return;}$('message').value='';loadMessages();};
+$('back').onclick=()=>{$('conversation').hidden=true;$('chats').hidden=false;};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{['chats','status','calls','conversation'].forEach(id=>$(id).hidden=id!==b.dataset.tab);});
+$('newChat').onclick=()=>alert('El siguiente paso será activar nuevo chat y grupos con permisos seguros.');
+refresh();
