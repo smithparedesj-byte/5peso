@@ -2,7 +2,7 @@
 const SUPABASE_URL = "https://taangabvtzpehpsalish.supabase.co";
 
 // Pega aquí tu clave sb_publishable de Supabase.
-const SUPABASE_KEY = "PEGA_TU_CLAVE_AQUI";
+const SUPABASE_KEY = "sb_publishable_wKhczy1824N72zafoUEgqA_VwVX7QbG";
 
 const db = window.supabase.createClient(
   SUPABASE_URL,
