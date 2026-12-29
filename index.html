@@ -1,1 +1,42 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#120d1d"><title>5 PESO</title><link rel="stylesheet" href="styles.css"></head><body><header><b><i>5</i> PESO</b><span>⌕　⋮</span></header><main><section id="auth"><div class="logo">5</div><h1>Bienvenido a 5 PESO</h1><p>Habla, comparte y conecta.</p><input id="email" type="email" placeholder="Correo electrónico"><input id="password" type="password" placeholder="Contraseña (mínimo 8 caracteres)"><button id="signup">Crear cuenta</button><button id="login" class="alt">Iniciar sesión</button><p id="authStatus"></p></section><section id="app" hidden><nav><button data-tab="chats">CHATS</button><button data-tab="status">ESTADOS</button><button data-tab="calls">LLAMADAS</button></nav><div id="chats"><h1>Mensajes <button id="newChat">＋</button></h1><input id="search" placeholder="Buscar chats"><div id="chatList" class="empty">Todavía no tienes chats.<br>Cuando empieces una conversación, aparecerá aquí.</div></div><div id="status" hidden><h1>Estados</h1><p>Comparte una actualización con tus contactos.</p><div class="empty">Los estados se activarán en una próxima actualización.</div></div><div id="calls" hidden><h1>Llamadas</h1><div class="empty">Todavía no hay llamadas.</div></div><div id="conversation" hidden><button id="back">‹ Volver</button><h2 id="chatTitle">Conversación</h2><div id="messages" class="messages"></div><form id="send"><input id="message" placeholder="Escribe un mensaje"><button>➤</button></form></div><footer><span id="who"></span><button id="logout" class="alt">Cerrar sesión</button></footer></section></main><script type="module" src="app.js"></script></body></html>
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#160b27">
+  <title>5 PESO</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>5 PESO</h1>
+    <p>Conecta con tus amigos</p>
+  </header>
+
+  <main>
+    <section id="login">
+      <h2>Bienvenido a 5 PESO</h2>
+      <input id="email" type="email" placeholder="Correo electrónico">
+      <input id="password" type="password" placeholder="Contraseña">
+      <button id="signup">Crear cuenta</button>
+      <button id="signin">Iniciar sesión</button>
+      <p id="message"></p>
+    </section>
+
+    <section id="app" hidden>
+      <h2>¡Ya estás dentro!</h2>
+      <nav>
+        <button>Chats</button>
+        <button>Estados</button>
+        <button>Llamadas</button>
+      </nav>
+      <p>Bienvenido a tu espacio de mensajes.</p>
+      <button id="logout">Cerrar sesión</button>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>
