@@ -33,10 +33,27 @@ document.getElementById("signup").onclick = async () => {
 
   message.textContent = "Creando cuenta...";
 
-  const { data, error } = await db.auth.signUp({
-    email,
-    password
-  });
+  const username = document
+  .getElementById("username")
+  .value.trim()
+  .toLowerCase();
+
+if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+  message.textContent =
+    "Usa entre 3 y 20 caracteres: letras, números o guion bajo.";
+  return;
+}
+
+const { data, error } = await db.auth.signUp({
+  email,
+  password,
+  options: {
+    data: {
+      username: username,
+      display_name: username
+    }
+  }
+});
 
   if (error) {
     message.textContent = error.message;
