@@ -1,7 +1,5 @@
 
 const SUPABASE_URL = "https://taangabvtzpehpsalish.supabase.co";
-
-// Pega aquí tu clave sb_publishable de Supabase.
 const SUPABASE_KEY = "sb_publishable_wKhczy1824N72zafoUEgqA_VwVX7QbG";
 
 const db = window.supabase.createClient(
@@ -13,19 +11,27 @@ const login = document.getElementById("login");
 const app = document.getElementById("app");
 const message = document.getElementById("message");
 
-async function checkSession() {
-  const { data } = await db.auth.getSession();
-  showApp(!!data.session);
-}
-
 function showApp(active) {
   login.hidden = active;
   app.hidden = !active;
 }
 
+async function checkSession() {
+  const { data, error } = await db.auth.getSession();
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  showApp(!!data.session);
+}
+
 document.getElementById("signup").onclick = async () => {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
+
+  message.textContent = "Creando cuenta...";
 
   const { data, error } = await db.auth.signUp({
     email,
@@ -35,22 +41,27 @@ document.getElementById("signup").onclick = async () => {
   message.textContent = error
     ? error.message
     : "Revisa tu correo para confirmar tu cuenta.";
+
+  if (data.session) showApp(true);
 };
 
 document.getElementById("signin").onclick = async () => {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
 
-  const { data, error } = await db.auth.signInWithPassword({
+  message.textContent = "Iniciando sesión...";
+
+  const { error } = await db.auth.signInWithPassword({
     email,
     password
   });
 
-  message.textContent = error
-    ? error.message
-    : "¡Bienvenido a 5 PESO!";
-
-  if (!error) showApp(true);
+  if (error) {
+    message.textContent = error.message;
+  } else {
+    message.textContent = "¡Bienvenido!";
+    showApp(true);
+  }
 };
 
 document.getElementById("logout").onclick = async () => {
@@ -58,12 +69,9 @@ document.getElementById("logout").onclick = async () => {
   showApp(false);
 };
 
-checkSession();
-
 document.getElementById("searchButton").onclick = async () => {
   const username = document
-    .getElementById("searchUsername")
-    .value.trim();
+    .getElementById("searchUsername").value.trim();
 
   const results = document.getElementById("searchResults");
   results.textContent = "Buscando...";
@@ -73,6 +81,7 @@ document.getElementById("searchButton").onclick = async () => {
     return;
   }
 
+  const { data: current } = await db.auth.getUser();
   const { data, error } = await db
     .from("profiles")
     .select("id, username, display_name")
@@ -80,12 +89,12 @@ document.getElementById("searchButton").onclick = async () => {
     .limit(10);
 
   if (error) {
-    results.textContent = "Error: " + error.message;
+    results.textContent = error.message;
     return;
   }
 
   const users = data.filter(
-    user => user.id !== (await db.auth.getUser()).data.user?.id
+    user => user.id !== current.user?.id
   );
 
   results.innerHTML = "";
@@ -101,3 +110,5 @@ document.getElementById("searchButton").onclick = async () => {
     results.appendChild(item);
   });
 };
+
+checkSession();
