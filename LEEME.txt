@@ -1,0 +1,13 @@
+5 PESO — paquete inicial conectado a tu proyecto Supabase
+
+1. Abre app.js.
+2. Busca PEGA_AQUI_TU_CLAVE_SB_PUBLISHABLE.
+3. Pega ahí la clave que empieza por sb_publishable_.
+4. NO pegues nunca una clave sb_secret_ ni service_role en esta aplicación.
+5. Publica estos archivos en un hosting HTTPS (por ejemplo GitHub Pages, Netlify o Vercel).
+
+IMPORTANTE:
+- Este paquete incluye registro/inicio de sesión y muro de publicaciones conectado a Supabase.
+- No incluye todavía chats privados ni grupos; esos se activarán en el siguiente paso.
+- Si activaste confirmación por correo, el usuario debe confirmar su correo antes de iniciar sesión.
+- Antes de abrir el registro al público, revisa las políticas RLS de Supabase y añade controles de bloqueo/reporte y moderación.

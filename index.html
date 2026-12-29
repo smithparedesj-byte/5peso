@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#100b20">
+  <title>5 PESO</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header><div class="brand">5<span>PESO</span></div><p>Conecta con tus amigos</p></header>
+  <main>
+    <section id="auth" class="panel">
+      <h1>Bienvenido a 5 PESO</h1>
+      <p>Crea tu cuenta o inicia sesión.</p>
+      <input id="email" type="email" placeholder="Tu correo electrónico" autocomplete="email">
+      <input id="password" type="password" placeholder="Contraseña" autocomplete="current-password">
+      <button id="signup">Crear cuenta</button>
+      <button id="login" class="secondary">Iniciar sesión</button>
+      <p id="authStatus" class="status"></p>
+    </section>
+    <section id="app" hidden>
+      <div class="toolbar"><span id="who"></span><button id="logout" class="secondary small">Salir</button></div>
+      <section class="panel">
+        <h2>Publicar</h2>
+        <textarea id="postText" placeholder="¿Qué quieres compartir?"></textarea>
+        <button id="publish">Publicar</button>
+        <p id="postStatus" class="status"></p>
+      </section>
+      <section class="panel">
+        <h2>Comunidad</h2>
+        <div id="feed">Cargando publicaciones…</div>
+      </section>
+      <section class="panel">
+        <h2>Mensajes</h2>
+        <p>La conexión de cuentas está preparada. En el siguiente paso activaremos las conversaciones privadas y grupos con seguridad.</p>
+      </section>
+    </section>
+  </main>
+  <footer>5 PESO · Hecho para conectar</footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
