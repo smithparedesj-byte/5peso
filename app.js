@@ -38,11 +38,16 @@ document.getElementById("signup").onclick = async () => {
     password
   });
 
-  message.textContent = error
-    ? error.message
-    : "Revisa tu correo para confirmar tu cuenta.";
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
 
-  if (data.session) showApp(true);
+  message.textContent = "Revisa tu correo para confirmar tu cuenta.";
+
+  if (data.session) {
+    showApp(true);
+  }
 };
 
 document.getElementById("signin").onclick = async () => {
@@ -58,22 +63,31 @@ document.getElementById("signin").onclick = async () => {
 
   if (error) {
     message.textContent = error.message;
-  } else {
-    message.textContent = "¡Bienvenido!";
-    showApp(true);
+    return;
   }
+
+  message.textContent = "¡Bienvenido!";
+  showApp(true);
 };
 
 document.getElementById("logout").onclick = async () => {
-  await db.auth.signOut();
+  const { error } = await db.auth.signOut();
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
   showApp(false);
 };
 
 document.getElementById("searchButton").onclick = async () => {
   const username = document
-    .getElementById("searchUsername").value.trim();
+    .getElementById("searchUsername")
+    .value.trim();
 
   const results = document.getElementById("searchResults");
+
   results.textContent = "Buscando...";
 
   if (!username) {
@@ -82,6 +96,7 @@ document.getElementById("searchButton").onclick = async () => {
   }
 
   const { data: current } = await db.auth.getUser();
+
   const { data, error } = await db
     .from("profiles")
     .select("id, username, display_name")
