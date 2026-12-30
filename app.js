@@ -1,258 +1,395 @@
-
 const SUPABASE_URL = "https://taangabvtzpehpsalish.supabase.co";
 const SUPABASE_KEY = "sb_publishable_wKhczy1824N72zafoUEgqA_VwVX7QbG";
 
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const login = document.getElementById("login");
 const app = document.getElementById("app");
 const message = document.getElementById("message");
+const conversationList = document.getElementById("conversationList");
+const chatArea = document.getElementById("chat-area");
+const searchResults = document.getElementById("searchResults");
+
+let currentUser = null;
+let activeConversationId = null;
+let activeRealtimeChannel = null;
+let listRealtimeChannel = null;
 
 function showApp(active) {
   login.hidden = active;
   app.hidden = !active;
 }
 
+function initials(name) {
+  return (name || "?").trim().slice(0, 2).toUpperCase();
+}
+
+function avatar(name, extraClass = "") {
+  const el = document.createElement("div");
+  el.className = "avatar " + extraClass;
+  el.textContent = initials(name);
+  return el;
+}
+
+function formatTime(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  return date.toLocaleTimeString("es-DO", { hour: "2-digit", minute: "2-digit" });
+}
+
+function formatDay(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  const today = new Date();
+  if (date.toDateString() === today.toDateString()) return formatTime(value);
+  return date.toLocaleDateString("es-DO", { day: "2-digit", month: "2-digit" });
+}
+
 async function checkSession() {
   const { data, error } = await db.auth.getSession();
-
   if (error) {
     message.textContent = error.message;
     return;
   }
-
-  showApp(!!data.session);
+  if (data.session) {
+    currentUser = data.session.user;
+    showApp(true);
+    await loadConversations();
+    subscribeToConversationList();
+  } else {
+    showApp(false);
+  }
 }
 
 document.getElementById("signup").onclick = async () => {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
+  const username = document.getElementById("username").value.trim().toLowerCase();
 
   message.textContent = "Creando cuenta...";
-
-  const username = document
-  .getElementById("username")
-  .value.trim()
-  .toLowerCase();
-
-if (!/^[a-z0-9_]{3,20}$/.test(username)) {
-  message.textContent =
-    "Usa entre 3 y 20 caracteres: letras, números o guion bajo.";
-  return;
-}
-
-const { data, error } = await db.auth.signUp({
-  email,
-  password,
-  options: {
-    data: {
-      username: username,
-      display_name: username
-    }
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+    message.textContent = "Usa entre 3 y 20 caracteres: letras, números o guion bajo.";
+    return;
   }
-});
-
+  const { data, error } = await db.auth.signUp({
+    email,
+    password,
+    options: { data: { username, display_name: username } }
+  });
   if (error) {
     message.textContent = error.message;
     return;
   }
-
   message.textContent = "Revisa tu correo para confirmar tu cuenta.";
-
   if (data.session) {
+    currentUser = data.session.user;
     showApp(true);
+    await loadConversations();
+    subscribeToConversationList();
   }
 };
 
 document.getElementById("signin").onclick = async () => {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
-
   message.textContent = "Iniciando sesión...";
-
-  const { error } = await db.auth.signInWithPassword({
-    email,
-    password
-  });
-
+  const { data, error } = await db.auth.signInWithPassword({ email, password });
   if (error) {
     message.textContent = error.message;
     return;
   }
-
-  message.textContent = "¡Bienvenido!";
+  currentUser = data.user;
+  message.textContent = "";
   showApp(true);
+  await loadConversations();
+  subscribeToConversationList();
 };
 
 document.getElementById("logout").onclick = async () => {
+  if (activeRealtimeChannel) await db.removeChannel(activeRealtimeChannel);
+  if (listRealtimeChannel) await db.removeChannel(listRealtimeChannel);
   const { error } = await db.auth.signOut();
-
   if (error) {
     message.textContent = error.message;
     return;
   }
-
+  currentUser = null;
+  activeConversationId = null;
   showApp(false);
 };
 
-document.getElementById("searchButton").onclick = async () => {
-  const username = document
-    .getElementById("searchUsername")
-    .value.trim();
+async function loadConversations() {
+  if (!currentUser) return;
+  conversationList.innerHTML = '<div class="empty-list">Cargando conversaciones...</div>';
 
-  const results = document.getElementById("searchResults");
-
-  results.textContent = "Buscando...";
-
-  if (!username) {
-    results.textContent = "Escribe un nombre.";
-    return;
-  }
-
-  const { data: current } = await db.auth.getUser();
-
-  const { data, error } = await db
-    .from("profiles")
-    .select("id, username, display_name")
-    .ilike("username", `%${username}%`)
-    .limit(10);
+  const { data: memberships, error } = await db
+    .from("conversation_members")
+    .select("conversation_id,user_id")
+    .eq("user_id", currentUser.id);
 
   if (error) {
-    results.textContent = error.message;
+    conversationList.textContent = "No se pudieron cargar los chats: " + error.message;
+    return;
+  }
+  if (!memberships || memberships.length === 0) {
+    conversationList.innerHTML = '<div class="empty-list">Todavía no tienes conversaciones. Busca a alguien para empezar.</div>';
+    document.getElementById("chatCount").textContent = "0";
     return;
   }
 
-  const users = data.filter(
-    user => user.id !== current.user?.id
-  );
+  const ids = [...new Set(memberships.map(row => row.conversation_id))];
+  const { data: allMembers, error: membersError } = await db
+    .from("conversation_members")
+    .select("conversation_id,user_id")
+    .in("conversation_id", ids);
 
-  results.innerHTML = "";
-
-  if (!users.length) {
-    results.textContent = "No se encontraron usuarios.";
+  if (membersError) {
+    conversationList.textContent = "No se pudieron cargar los participantes: " + membersError.message;
     return;
   }
 
-  users.forEach(user => {
-  const item = document.createElement("div");
-  item.style.padding = "12px";
-  item.style.margin = "8px 0";
-  item.style.background = "#352047";
-  item.style.borderRadius = "10px";
+  const otherIds = [...new Set((allMembers || [])
+    .filter(row => row.user_id !== currentUser.id)
+    .map(row => row.user_id))];
 
-  const name = document.createElement("span");
-  name.textContent = user.display_name || user.username;
+  const { data: profiles, error: profilesError } = await db
+    .from("profiles")
+    .select("id,username,display_name")
+    .in("id", otherIds);
 
-  const button = document.createElement("button");
-  button.textContent = "Enviar mensaje";
+  if (profilesError) {
+    conversationList.textContent = "No se pudieron cargar los perfiles: " + profilesError.message;
+    return;
+  }
 
-  button.onclick = async () => {
-    button.disabled = true;
-    button.textContent = "Abriendo chat...";
-
-    const { data, error } = await db.rpc(
-      "create_private_chat",
-      { target_user_id: user.id }
+  const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
+  const chats = await Promise.all(ids.map(async conversationId => {
+    const participant = (allMembers || []).find(row =>
+      row.conversation_id === conversationId && row.user_id !== currentUser.id
     );
+    const profile = participant ? profileMap.get(participant.user_id) : null;
+    const { data: latest } = await db
+      .from("messages")
+      .select("content,created_at,sender_id")
+      .eq("conversation_id", conversationId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    return {
+      id: conversationId,
+      profile: profile || { username: "Usuario", display_name: "Usuario" },
+      latest
+    };
+  }));
 
-    if (error) {
-      button.disabled = false;
-      button.textContent = "Enviar mensaje";
-      alert(error.message);
-      return;
-    }
+  chats.sort((a, b) => new Date(b.latest?.created_at || 0) - new Date(a.latest?.created_at || 0));
+  conversationList.innerHTML = "";
+  document.getElementById("chatCount").textContent = String(chats.length);
 
-    openChat(data, user);
-  };
+  chats.forEach(chat => {
+    const name = chat.profile.display_name || chat.profile.username || "Usuario";
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "conversation-item" + (chat.id === activeConversationId ? " active" : "");
+    item.onclick = () => openChat(chat.id, chat.profile);
 
-  item.appendChild(name);
-  item.appendChild(button);
-  results.appendChild(item);
-});async function openChat(conversationId, user) {
-  const area = document.getElementById("chat-area");
+    const details = document.createElement("span");
+    details.className = "conversation-details";
+    const title = document.createElement("strong");
+    title.textContent = name;
+    const preview = document.createElement("span");
+    preview.className = "conversation-preview";
+    preview.textContent = chat.latest
+      ? (chat.latest.sender_id === currentUser.id ? "Tú: " : "") + chat.latest.content
+      : "Conversación nueva";
+    details.append(title, preview);
 
-  area.innerHTML = "";
+    const meta = document.createElement("span");
+    meta.className = "conversation-meta";
+    const time = document.createElement("small");
+    time.textContent = formatDay(chat.latest?.created_at);
+    meta.append(time);
+    item.append(avatar(name), details, meta);
+    conversationList.append(item);
+  });
+}
 
-  const title = document.createElement("h3");
-  title.textContent = user.display_name || user.username;
+function subscribeToConversationList() {
+  if (listRealtimeChannel) db.removeChannel(listRealtimeChannel);
+  listRealtimeChannel = db.channel("conversation-list-" + currentUser.id)
+    .on("postgres_changes", {
+      event: "INSERT", schema: "public", table: "messages"
+    }, () => loadConversations())
+    .subscribe();
+}
+
+document.getElementById("refreshChats").onclick = loadConversations;
+
+document.getElementById("searchButton").onclick = async () => {
+  const username = document.getElementById("searchUsername").value.trim();
+  searchResults.innerHTML = "";
+  if (!username) {
+    searchResults.textContent = "Escribe un nombre de usuario.";
+    return;
+  }
+  searchResults.textContent = "Buscando...";
+  const { data, error } = await db
+    .from("profiles")
+    .select("id,username,display_name")
+    .ilike("username", "%" + username + "%")
+    .limit(10);
+  if (error) {
+    searchResults.textContent = error.message;
+    return;
+  }
+  const users = (data || []).filter(user => user.id !== currentUser?.id);
+  searchResults.innerHTML = "";
+  if (!users.length) {
+    searchResults.textContent = "No se encontraron usuarios.";
+    return;
+  }
+  users.forEach(user => {
+    const item = document.createElement("div");
+    item.className = "search-result-item";
+    const name = user.display_name || user.username;
+    item.append(avatar(name));
+    const label = document.createElement("span");
+    label.className = "search-result-name";
+    label.textContent = "@" + user.username;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Mensaje";
+    button.onclick = async () => {
+      button.disabled = true;
+      button.textContent = "Abriendo...";
+      const { data: conversationId, error: createError } = await db.rpc(
+        "create_private_chat", { target_user_id: user.id }
+      );
+      if (createError) {
+        button.disabled = false;
+        button.textContent = "Mensaje";
+        searchResults.append(" " + createError.message);
+        return;
+      }
+      searchResults.innerHTML = "";
+      document.getElementById("searchUsername").value = "";
+      await loadConversations();
+      await openChat(conversationId, user);
+    };
+    item.append(label, button);
+    searchResults.append(item);
+  });
+};
+
+async function openChat(conversationId, user) {
+  activeConversationId = conversationId;
+  await loadConversations();
+
+  const name = user.display_name || user.username || "Usuario";
+  chatArea.innerHTML = "";
+
+  const head = document.createElement("div");
+  head.className = "chat-header";
+  const identity = document.createElement("div");
+  identity.className = "chat-identity";
+  identity.append(avatar(name, "large"));
+  const text = document.createElement("div");
+  const title = document.createElement("h2");
+  title.textContent = name;
+  const status = document.createElement("span");
+  status.className = "chat-status";
+  status.innerHTML = '<span class="online-dot"></span> Conversación';
+  text.append(title, status);
+  identity.append(text);
+  head.append(identity);
 
   const messages = document.createElement("div");
   messages.id = "chatMessages";
-
+  messages.className = "chat-messages";
+  const composer = document.createElement("div");
+  composer.className = "message-composer";
   const input = document.createElement("input");
   input.id = "chatInput";
   input.placeholder = "Escribe un mensaje...";
-
+  input.autocomplete = "off";
   const send = document.createElement("button");
+  send.type = "button";
+  send.className = "send-button";
   send.textContent = "Enviar";
-
-  area.append(title, messages, input, send);
+  composer.append(input, send);
+  chatArea.append(head, messages, composer);
 
   async function loadMessages() {
     const { data, error } = await db
       .from("messages")
-      .select("id, sender_id, content, created_at")
+      .select("id,sender_id,content,created_at")
       .eq("conversation_id", conversationId)
-      .order("created_at");
-
+      .order("created_at", { ascending: true });
     if (error) {
-      messages.textContent = error.message;
+      messages.textContent = "Error cargando mensajes: " + error.message;
       return;
     }
-
     messages.innerHTML = "";
-
+    if (!data || data.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "chat-empty";
+      empty.textContent = "Esta conversación está lista. Envía el primer mensaje.";
+      messages.append(empty);
+      return;
+    }
     data.forEach(msg => {
-      const p = document.createElement("p");
-      p.textContent = msg.content;
-      messages.appendChild(p);
+      const wrap = document.createElement("div");
+      wrap.className = "message-row " + (msg.sender_id === currentUser.id ? "sent" : "received");
+      const bubble = document.createElement("div");
+      bubble.className = "message-bubble";
+      const content = document.createElement("p");
+      content.textContent = msg.content;
+      const stamp = document.createElement("small");
+      stamp.textContent = formatTime(msg.created_at);
+      bubble.append(content, stamp);
+      wrap.append(bubble);
+      messages.append(wrap);
     });
+    messages.scrollTop = messages.scrollHeight;
   }
 
-  send.onclick = async () => {
+  async function sendMessage() {
     const content = input.value.trim();
-
-    if (!content) return;
-
+    if (!content || send.disabled) return;
     send.disabled = true;
-
-    const { data: current } = await db.auth.getUser();
-
     const { error } = await db.from("messages").insert({
       conversation_id: conversationId,
-      sender_id: current.user.id,
+      sender_id: currentUser.id,
       content
     });
-
     send.disabled = false;
-
     if (error) {
       alert(error.message);
       return;
     }
-
     input.value = "";
     await loadMessages();
-  };
+    await loadConversations();
+    input.focus();
+  }
+
+  send.onclick = sendMessage;
+  input.addEventListener("keydown", event => {
+    if (event.key === "Enter") sendMessage();
+  });
+
+  if (activeRealtimeChannel) await db.removeChannel(activeRealtimeChannel);
+  activeRealtimeChannel = db.channel("chat-" + conversationId)
+    .on("postgres_changes", {
+      event: "INSERT", schema: "public", table: "messages",
+      filter: "conversation_id=eq." + conversationId
+    }, async () => {
+      await loadMessages();
+      await loadConversations();
+    })
+    .subscribe();
 
   await loadMessages();
-
-  db.channel("chat-" + conversationId)
-    .on(
-      "postgres_changes",
-      {
-        event: "INSERT",
-        schema: "public",
-        table: "messages",
-        filter: "conversation_id=eq." + conversationId
-      },
-      loadMessages
-    )
-    .subscribe();
 }
-};
 
 checkSession();
