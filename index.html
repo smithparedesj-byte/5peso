@@ -1,79 +1,64 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#160b27">
+  <meta name="theme-color" content="#09070f">
   <title>5 PESO</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-
-  <header>
-    <h1>5 PESO</h1>
-    <p>Conecta con tus amigos</p>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">5</div>
+      <div><h1>5 PESO</h1><p>Conecta con tus amigos</p></div>
+    </div>
+    <div class="topbar-status"><span class="online-dot"></span> Conectado</div>
   </header>
 
   <main>
     <section id="login">
+      <div class="login-mark">5</div>
       <h2>Bienvenido a 5 PESO</h2>
-
-      <input id="email" type="email"
-        placeholder="Correo electrónico">
-<input
-  id="username"
-  type="text"
-  placeholder="Elige tu nombre de usuario"
-  maxlength="20"
->
-      <input id="password" type="password"
-        placeholder="Contraseña">
-
+      <p class="login-subtitle">Entra, conecta y comparte.</p>
+      <input id="email" type="email" placeholder="Correo electrónico" autocomplete="email">
+      <input id="username" type="text" placeholder="Elige tu nombre de usuario" maxlength="20" autocomplete="username">
+      <input id="password" type="password" placeholder="Contraseña" autocomplete="current-password">
       <button id="signup">Crear cuenta</button>
-      <button id="signin">Iniciar sesión</button>
-
-      <p id="message"></p>
+      <button id="signin" class="secondary-button">Iniciar sesión</button>
+      <p id="message" role="status"></p>
     </section>
 
     <section id="app" hidden>
-      <h2>¡Ya estás dentro!</h2>
+      <aside class="sidebar">
+        <div class="sidebar-heading">
+          <div><span class="eyebrow">MENSAJERÍA</span><h2>Chats</h2></div>
+          <button id="refreshChats" class="icon-button" type="button" title="Actualizar conversaciones" aria-label="Actualizar conversaciones">↻</button>
+        </div>
+        <div class="search-box">
+          <span>⌕</span>
+          <input id="searchUsername" type="text" placeholder="Buscar personas..." autocomplete="off">
+          <button id="searchButton" type="button">Buscar</button>
+        </div>
+        <div id="searchResults" class="search-results"></div>
+        <div class="list-heading"><span>TUS CONVERSACIONES</span><span id="chatCount">0</span></div>
+        <div id="conversationList" class="conversation-list">
+          <div class="empty-list">Tus conversaciones aparecerán aquí.</div>
+        </div>
+        <button id="logout" class="logout-button" type="button">↪ Cerrar sesión</button>
+      </aside>
 
-      <nav>
-        <button type="button">Chats</button>
-        <button type="button">Estados</button>
-        <button type="button">Llamadas</button>
-      </nav>
-
-      <div id="user-search">
-        <h3>Buscar amigos</h3>
-
-        <input
-          id="searchUsername"
-          type="text"
-          placeholder="Nombre de usuario"
-        >
-
-        <button id="searchButton" type="button">
-          Buscar
-        </button>
-
-        <div id="searchResults"></div>
-      </div>
-
-      <div id="chat-area">
-        <h3>Mis conversaciones</h3>
-        <p>Tus conversaciones aparecerán aquí.</p>
-      </div>
-
-      <button id="logout" type="button">
-        Cerrar sesión
-      </button>
+      <section id="chat-area" class="chat-panel">
+        <div class="welcome-chat">
+          <div class="welcome-icon">5</div>
+          <h2>Tu espacio para conectar</h2>
+          <p>Selecciona una conversación o busca a alguien para comenzar a hablar.</p>
+        </div>
+      </section>
     </section>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
-
 </body>
 </html>
