@@ -1585,7 +1585,19 @@ async function openChat(conversationId, user) {
           alert("No se pudo copiar. Comprueba los permisos del navegador.");
         }
       };
+      const translateButton = document.createElement("button");
+      translateButton.type = "button";
+      translateButton.className = "reply-message-button";
+      translateButton.textContent = "Traducir";
+      translateButton.title = "Abrir traducción del mensaje";
+      translateButton.onclick = () => {
+        if (!msg.content) return;
+        const translateUrl = "https://translate.google.com/?sl=auto&tl=es&text=" +
+          encodeURIComponent(msg.content) + "&op=translate";
+        window.open(translateUrl, "_blank", "noopener,noreferrer");
+      };
       bubble.append(stamp, replyButton, copyButton);
+      if (msg.content) bubble.append(translateButton);
 
       const messageReactions = reactions.filter(item => item.message_id === msg.id);
       const reactionBar = document.createElement("div");
@@ -2167,6 +2179,19 @@ checkSession();
 
 // Mejoras globales de experiencia y accesibilidad
 (function enhanceAppExperience() {
+  const themeToggle = document.getElementById("themeToggle");
+  const savedTheme = localStorage.getItem("5peso-theme") || "dark";
+  document.body.classList.toggle("light-theme", savedTheme === "light");
+  if (themeToggle) {
+    themeToggle.textContent = savedTheme === "light" ? "☾" : "☀";
+    themeToggle.onclick = () => {
+      const light = !document.body.classList.contains("light-theme");
+      document.body.classList.toggle("light-theme", light);
+      localStorage.setItem("5peso-theme", light ? "light" : "dark");
+      themeToggle.textContent = light ? "☾" : "☀";
+      themeToggle.title = light ? "Cambiar a tema oscuro" : "Cambiar a tema claro";
+    };
+  }
   const connectionStatus = document.querySelector(".topbar-status");
   const updateConnectionStatus = () => {
     if (!connectionStatus) return;
