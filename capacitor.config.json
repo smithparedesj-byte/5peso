@@ -1,0 +1,8 @@
+{
+  "appId": "com.fivepeso.app",
+  "appName": "5 PESO",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
