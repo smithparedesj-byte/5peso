@@ -1,0 +1,81 @@
+name: Build 5 PESO APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - premium-redesign
+    paths:
+      - "index.html"
+      - "app.js"
+      - "styles.css"
+      - "logo.svg"
+      - "www/**"
+      - "package.json"
+      - "capacitor.config.json"
+      - ".github/workflows/build-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Instalar dependencias
+        run: npm install
+
+      - name: Crear proyecto Android
+        run: npx cap add android
+
+      - name: Añadir permisos Android
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          text = path.read_text()
+          permissions = [
+              "android.permission.INTERNET",
+              "android.permission.CAMERA",
+              "android.permission.RECORD_AUDIO",
+              "android.permission.ACCESS_COARSE_LOCATION",
+              "android.permission.ACCESS_FINE_LOCATION",
+              "android.permission.POST_NOTIFICATIONS",
+          ]
+          lines = "".join(f'    <uses-permission android:name="{p}" />\\n' for p in permissions)
+          text = text.replace("<manifest ", "<manifest ", 1)
+          marker = ">"
+          start = text.find(marker, text.find("<manifest"))
+          text = text[:start+1] + "\\n" + lines + text[start+1:]
+          path.write_text(text)
+          PY
+
+      - name: Sincronizar archivos web
+        run: npx cap sync android
+
+      - name: Compilar APK de prueba
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: 5PESO-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
