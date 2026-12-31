@@ -232,3 +232,10 @@ button:disabled{opacity:.55;cursor:wait;transform:none}
 .message-quote strong{color:#c9a8ff;font-size:10px}
 .message-quote span{overflow:hidden;color:#d0c4dc;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
 .reply-message-button{display:block;margin:5px 0 0 auto;padding:3px 0;color:#c5a0ff;background:transparent;font-size:10px}
+
+
+/* Acciones de mensajes propios */
+.message-owner-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:5px}
+.message-action-button{padding:3px 0;color:#c5a0ff;background:transparent;font-size:10px;font-weight:600}
+.message-action-button.delete{color:#f19aaa}
+.message-action-button:disabled{opacity:.5}
