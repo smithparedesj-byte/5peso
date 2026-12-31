@@ -487,8 +487,27 @@ async function openChat(conversationId, user) {
   const messages = document.createElement("div");
   messages.id = "chatMessages";
   messages.className = "chat-messages";
+  let replyingTo = null;
   const composer = document.createElement("div");
   composer.className = "message-composer";
+  const replyBar = document.createElement("div");
+  replyBar.className = "reply-bar";
+  replyBar.hidden = true;
+  const replyDetails = document.createElement("div");
+  replyDetails.className = "reply-details";
+  const replyLabel = document.createElement("strong");
+  const replyText = document.createElement("span");
+  replyDetails.append(replyLabel, replyText);
+  const cancelReply = document.createElement("button");
+  cancelReply.type = "button";
+  cancelReply.className = "reply-cancel";
+  cancelReply.textContent = "×";
+  cancelReply.setAttribute("aria-label", "Cancelar respuesta");
+  cancelReply.onclick = () => {
+    replyingTo = null;
+    replyBar.hidden = true;
+  };
+  replyBar.append(replyDetails, cancelReply);
   const input = document.createElement("input");
   input.id = "chatInput";
   input.placeholder = "Escribe un mensaje...";
@@ -504,13 +523,13 @@ async function openChat(conversationId, user) {
   send.type = "button";
   send.className = "send-button";
   send.textContent = "Enviar";
-  composer.append(input, send);
+  composer.append(replyBar, input, send);
   chatArea.append(head, messages, composer);
 
   async function loadMessages() {
     const { data, error } = await db
       .from("messages")
-      .select("id,sender_id,content,created_at")
+       .select("id,sender_id,content,created_at,reply_to")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: true });
     if (error) {
@@ -530,11 +549,33 @@ async function openChat(conversationId, user) {
       wrap.className = "message-row " + (msg.sender_id === currentUser.id ? "sent" : "received");
       const bubble = document.createElement("div");
       bubble.className = "message-bubble";
+      const original = msg.reply_to ? data.find(item => item.id === msg.reply_to) : null;
+      if (original) {
+        const quote = document.createElement("div");
+        quote.className = "message-quote";
+        const quoteLabel = document.createElement("strong");
+        quoteLabel.textContent = original.sender_id === currentUser.id ? "Tú" : name;
+        const quoteText = document.createElement("span");
+        quoteText.textContent = original.content;
+        quote.append(quoteLabel, quoteText);
+        bubble.append(quote);
+      }
       const content = document.createElement("p");
       content.textContent = msg.content;
       const stamp = document.createElement("small");
       stamp.textContent = formatTime(msg.created_at);
-      bubble.append(content, stamp);
+      const replyButton = document.createElement("button");
+      replyButton.type = "button";
+      replyButton.className = "reply-message-button";
+      replyButton.textContent = "Responder";
+      replyButton.onclick = () => {
+        replyingTo = { id: msg.id, content: msg.content, sender_id: msg.sender_id };
+        replyLabel.textContent = msg.sender_id === currentUser.id ? "Respondiendo a ti" : "Respondiendo a " + name;
+        replyText.textContent = msg.content;
+        replyBar.hidden = false;
+        input.focus();
+      };
+      bubble.append(content, stamp, replyButton);
       wrap.append(bubble);
       messages.append(wrap);
     });
@@ -548,7 +589,8 @@ async function openChat(conversationId, user) {
     const { error } = await db.from("messages").insert({
       conversation_id: conversationId,
       sender_id: currentUser.id,
-      content
+      content,
+      reply_to: replyingTo ? replyingTo.id : null
     });
     send.disabled = false;
     if (error) {
@@ -556,6 +598,8 @@ async function openChat(conversationId, user) {
       return;
     }
     input.value = "";
+    replyingTo = null;
+    replyBar.hidden = true;
     await loadMessages();
     await loadConversations();
     input.focus();
