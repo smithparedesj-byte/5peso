@@ -416,6 +416,7 @@ async function openChat(conversationId, user) {
   chatArea.innerHTML = "";
 
   app.classList.add("mobile-chat-open");
+  document.body.classList.add("chat-focused");
   const head = document.createElement("div");
   head.className = "chat-header";
   const backButton = document.createElement("button");
@@ -423,7 +424,10 @@ async function openChat(conversationId, user) {
   backButton.className = "mobile-back-button";
   backButton.textContent = "←";
   backButton.setAttribute("aria-label", "Volver a conversaciones");
-  backButton.onclick = () => app.classList.remove("mobile-chat-open");
+  backButton.onclick = () => {
+    app.classList.remove("mobile-chat-open");
+    document.body.classList.remove("chat-focused");
+  };
   head.append(backButton);
   const identity = document.createElement("div");
   identity.className = "chat-identity";
@@ -488,6 +492,13 @@ async function openChat(conversationId, user) {
   input.id = "chatInput";
   input.placeholder = "Escribe un mensaje...";
   input.autocomplete = "off";
+  input.addEventListener("focus", () => {
+    document.body.classList.add("keyboard-open");
+    setTimeout(() => {
+      input.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }, 250);
+  });
+  input.addEventListener("blur", () => document.body.classList.remove("keyboard-open"));
   const send = document.createElement("button");
   send.type = "button";
   send.className = "send-button";
@@ -566,6 +577,17 @@ async function openChat(conversationId, user) {
     .subscribe();
 
   await loadMessages();
+}
+
+function updateVisibleViewport() {
+  const height = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  document.documentElement.style.setProperty("--visible-height", height + "px");
+}
+updateVisibleViewport();
+window.addEventListener("resize", updateVisibleViewport);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", updateVisibleViewport);
+  window.visualViewport.addEventListener("scroll", updateVisibleViewport);
 }
 
 checkSession();
