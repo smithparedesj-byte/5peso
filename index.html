@@ -43,6 +43,17 @@
           <button id="searchButton" type="button">Buscar</button>
         </div>
         <div id="searchResults" class="search-results"></div>
+        <section class="stories-panel">
+          <div class="stories-heading"><span>ESTADOS · 24 H</span><button id="addStory" type="button">＋ Mi estado</button></div>
+          <div id="storiesList" class="stories-list"><p class="stories-empty">Los estados aparecerán aquí.</p></div>
+          <form id="storyForm" class="story-form" hidden>
+            <textarea id="storyText" maxlength="500" rows="3" placeholder="¿Qué quieres compartir?"></textarea>
+            <label class="story-file-label" for="storyPhoto">📷 Añadir una foto (opcional)</label>
+            <input id="storyPhoto" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+            <div class="story-form-actions"><button id="cancelStory" class="secondary-button" type="button">Cancelar</button><button id="publishStory" type="submit">Publicar</button></div>
+            <p id="storyMessage" role="status"></p>
+          </form>
+        </section>
         <div class="list-heading"><span>TUS CONVERSACIONES</span><span id="chatCount">0</span></div>
         <div id="conversationList" class="conversation-list">
           <div class="empty-list">Tus conversaciones aparecerán aquí.</div>
