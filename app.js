@@ -529,7 +529,7 @@ async function openChat(conversationId, user) {
   async function loadMessages() {
     const { data, error } = await db
       .from("messages")
-       .select("id,sender_id,content,created_at,reply_to")
+       .select("id,sender_id,content,created_at,reply_to,edited_at")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: true });
     if (error) {
@@ -563,7 +563,7 @@ async function openChat(conversationId, user) {
       const content = document.createElement("p");
       content.textContent = msg.content;
       const stamp = document.createElement("small");
-      stamp.textContent = formatTime(msg.created_at);
+      stamp.textContent = formatTime(msg.created_at) + (msg.edited_at ? " · editado" : "");
       const replyButton = document.createElement("button");
       replyButton.type = "button";
       replyButton.className = "reply-message-button";
@@ -576,6 +576,65 @@ async function openChat(conversationId, user) {
         input.focus();
       };
       bubble.append(content, stamp, replyButton);
+
+      if (msg.sender_id === currentUser.id) {
+        const actions = document.createElement("div");
+        actions.className = "message-owner-actions";
+
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "message-action-button";
+        editButton.textContent = "Editar";
+        editButton.onclick = async () => {
+          const answer = window.prompt("Edita tu mensaje:", msg.content);
+          if (answer === null) return;
+          const updatedContent = answer.trim();
+          if (!updatedContent) {
+            alert("El mensaje no puede quedar vacío.");
+            return;
+          }
+          if (updatedContent.length > 4000) {
+            alert("El mensaje es demasiado largo (máximo 4000 caracteres).");
+            return;
+          }
+          editButton.disabled = true;
+          const { error: editError } = await db.from("messages")
+            .update({ content: updatedContent, edited_at: new Date().toISOString() })
+            .eq("id", msg.id)
+            .eq("sender_id", currentUser.id);
+          editButton.disabled = false;
+          if (editError) {
+            alert("No se pudo editar: " + editError.message);
+            return;
+          }
+          await loadMessages();
+          await loadConversations();
+        };
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "message-action-button delete";
+        deleteButton.textContent = "Eliminar";
+        deleteButton.onclick = async () => {
+          if (!window.confirm("¿Seguro que quieres eliminar este mensaje?")) return;
+          deleteButton.disabled = true;
+          const { error: deleteError } = await db.from("messages")
+            .delete()
+            .eq("id", msg.id)
+            .eq("sender_id", currentUser.id);
+          deleteButton.disabled = false;
+          if (deleteError) {
+            alert("No se pudo eliminar: " + deleteError.message);
+            return;
+          }
+          await loadMessages();
+          await loadConversations();
+        };
+
+        actions.append(editButton, deleteButton);
+        bubble.append(actions);
+      }
+
       wrap.append(bubble);
       messages.append(wrap);
     });
