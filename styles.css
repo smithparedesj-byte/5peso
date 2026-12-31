@@ -319,3 +319,20 @@ button:disabled{opacity:.55;cursor:wait;transform:none}
   from { opacity: 0; transform: translateY(3px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+
+/* Búsqueda dentro de conversaciones */
+.chat-search-button{flex:0 0 38px;width:38px;height:38px;padding:0;color:#e4d1ff;border:1px solid rgba(174,128,245,.28);background:rgba(119,71,176,.2);font-size:25px}
+.chat-search-panel{display:flex;flex:0 0 auto;flex-direction:column;gap:7px;padding:10px 16px;border-bottom:1px solid var(--line);background:#171022}
+.chat-search-panel[hidden]{display:none!important}
+.chat-search-panel input{width:100%;min-height:39px;padding:9px 12px;font-size:12px}
+.chat-search-results{display:flex;flex-direction:column;gap:4px;max-height:190px;overflow-y:auto}
+.chat-search-results:empty{display:none}
+.chat-search-count{margin:2px 4px 5px;color:#bda0e5;font-size:10px}
+.chat-search-result{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:8px 10px;text-align:left;border:1px solid rgba(174,128,245,.12);background:rgba(255,255,255,.035)}
+.chat-search-result span{overflow:hidden;color:#eee4fa;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.chat-search-result small{flex:0 0 auto;color:#9d8eae;font-size:9px}
+.chat-search-results:not(:has(.chat-search-result)){color:#a99dbb;font-size:11px}
+.message-row.search-match .message-bubble{outline:1px solid rgba(187,135,255,.45)}
+.message-row.search-target .message-bubble{outline:2px solid #c28cff;box-shadow:0 0 0 5px rgba(166,107,255,.18)}
+@media(max-width:760px){.chat-search-panel{padding:8px 10px}.chat-search-results{max-height:155px}.chat-search-button{flex-basis:34px;width:34px;height:34px}}
