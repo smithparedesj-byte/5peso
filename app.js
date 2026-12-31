@@ -76,6 +76,8 @@ async function checkSession() {
     await loadConversations();
     subscribeToConversationList();
     subscribeToCallSignals();
+    subscribeToCallSignals();
+    subscribeToCallSignals();
   } else {
     showApp(false);
   }
