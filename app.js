@@ -603,12 +603,14 @@ let callStream = null;
 let callSignalChannel = null;
 let activeCall = null;
 let pendingIce = [];
+let earlyCallSignals = [];
 let callBusy = false;
 
 const callModal = document.getElementById("callModal");
 const callTitle = document.getElementById("callTitle");
 const callStatus = document.getElementById("callStatus");
 const remoteVideo = document.getElementById("remoteVideo");
+const remoteAudio = document.getElementById("remoteAudio");
 const localVideo = document.getElementById("localVideo");
 const callAccept = document.getElementById("callAccept");
 const callReject = document.getElementById("callReject");
@@ -630,6 +632,7 @@ function showCallModal({ incoming = false, video = false } = {}) {
 function closeCallModal() {
   callModal.hidden = true;
   remoteVideo.srcObject = null;
+  remoteAudio.srcObject = null;
   localVideo.srcObject = null;
 }
 function callDescription(signal) {
@@ -656,8 +659,15 @@ function createCallPeer() {
     }
   };
   pc.ontrack = event => {
-    remoteVideo.srcObject = event.streams[0];
-    remoteVideo.play().catch(() => {});
+    const stream = event.streams?.[0] || new MediaStream([event.track]);
+    remoteAudio.srcObject = stream;
+    remoteAudio.play().catch(() => {
+      callStatus.textContent = "Toca la pantalla o permite el audio para escuchar.";
+    });
+    if (activeCall?.mode === "video") {
+      remoteVideo.srcObject = stream;
+      remoteVideo.play().catch(() => {});
+    }
   };
   pc.onconnectionstatechange = () => {
     if (pc.connectionState === "connected") callStatus.textContent = "Conectado";
@@ -764,12 +774,18 @@ async function finishCall(notify = true) {
     callStream = null;
   }
   pendingIce = [];
+  earlyCallSignals = [];
   callBusy = false;
   closeCallModal();
 }
 async function handleCallSignal(signal) {
   if (!signal || signal.from_user === currentUser.id) return;
   const payload = callDescription(signal);
+  if (signal.signal_type === "ice" && !activeCall) {
+    earlyCallSignals.push(signal);
+    if (earlyCallSignals.length > 60) earlyCallSignals.shift();
+    return;
+  }
   if (signal.signal_type === "offer") {
     if (activeCall) {
       const previous = activeCall;
@@ -799,6 +815,9 @@ async function handleCallSignal(signal) {
     callTitle.textContent = "Llamada de " + activeCall.peerName;
     callStatus.textContent = activeCall.mode === "video" ? "Videollamada entrante" : "Llamada de voz entrante";
     showCallModal({ incoming: true, video: activeCall.mode === "video" });
+    const queued = earlyCallSignals.filter(item => item.conversation_id === activeCall.conversationId && item.from_user === activeCall.peerId);
+    earlyCallSignals = earlyCallSignals.filter(item => !queued.includes(item));
+    for (const item of queued) await handleCallSignal(item);
     return;
   }
   if (!activeCall || signal.conversation_id !== activeCall.conversationId ||
