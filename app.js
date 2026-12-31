@@ -251,6 +251,105 @@ function subscribeToConversationList() {
     .subscribe();
 }
 
+
+const profilePanel = document.getElementById("profilePanel");
+const profileForm = document.getElementById("profileForm");
+const profileMessage = document.getElementById("profileMessage");
+const profilePhoto = document.getElementById("profilePhoto");
+const profilePreview = document.getElementById("profilePreview");
+let savedAvatarUrl = "";
+
+document.getElementById("openProfile").onclick = async () => {
+  profilePanel.hidden = false;
+  profileMessage.textContent = "Cargando perfil...";
+  const { data, error } = await db.from("profiles")
+    .select("username,display_name,bio,avatar_url")
+    .eq("id", currentUser.id)
+    .maybeSingle();
+  if (error) {
+    profileMessage.textContent = "No se pudo cargar: " + error.message;
+    return;
+  }
+  const profile = data || {};
+  document.getElementById("profileUsername").textContent = "@" + (profile.username || currentUser.email || "usuario");
+  document.getElementById("profileDisplayName").value = profile.display_name || "";
+  document.getElementById("profileBio").value = profile.bio || "";
+  savedAvatarUrl = profile.avatar_url || "";
+  profilePreview.src = savedAvatarUrl;
+  profilePreview.hidden = !savedAvatarUrl;
+  profileMessage.textContent = "";
+};
+
+document.getElementById("closeProfile").onclick = () => {
+  profilePanel.hidden = true;
+  profilePhoto.value = "";
+  profileMessage.textContent = "";
+};
+
+profilePhoto.onchange = () => {
+  const file = profilePhoto.files?.[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    profileMessage.textContent = "Selecciona un archivo de imagen.";
+    profilePhoto.value = "";
+    return;
+  }
+  if (file.size > 3 * 1024 * 1024) {
+    profileMessage.textContent = "La foto debe pesar 3 MB o menos.";
+    profilePhoto.value = "";
+    return;
+  }
+  profilePreview.src = URL.createObjectURL(file);
+  profilePreview.hidden = false;
+  profileMessage.textContent = "";
+};
+
+profileForm.onsubmit = async event => {
+  event.preventDefault();
+  const display_name = document.getElementById("profileDisplayName").value.trim();
+  const bio = document.getElementById("profileBio").value.trim();
+  if (!display_name || display_name.length > 40) {
+    profileMessage.textContent = "El nombre debe tener entre 1 y 40 caracteres.";
+    return;
+  }
+  if (bio.length > 160) {
+    profileMessage.textContent = "La biografía no puede superar 160 caracteres.";
+    return;
+  }
+  const saveButton = document.getElementById("saveProfile");
+  saveButton.disabled = true;
+  profileMessage.textContent = "Guardando perfil...";
+  let avatar_url = savedAvatarUrl;
+  const file = profilePhoto.files?.[0];
+  try {
+    if (file) {
+      const extension = file.type === "image/png" ? "png"
+        : file.type === "image/webp" ? "webp"
+        : file.type === "image/gif" ? "gif" : "jpg";
+      const path = currentUser.id + "/avatar-" + Date.now() + "." + extension;
+      const { error: uploadError } = await db.storage.from("profile-photos")
+        .upload(path, file, { upsert: true, contentType: file.type });
+      if (uploadError) throw uploadError;
+      const { data: publicData } = db.storage.from("profile-photos").getPublicUrl(path);
+      avatar_url = publicData.publicUrl;
+    }
+    const { error } = await db.from("profiles").update({
+      display_name,
+      bio,
+      avatar_url
+    }).eq("id", currentUser.id);
+    if (error) throw error;
+    savedAvatarUrl = avatar_url;
+    profileMessage.textContent = "Perfil guardado correctamente.";
+    profilePhoto.value = "";
+    await loadConversations();
+  } catch (error) {
+    profileMessage.textContent = "No se pudo guardar: " + error.message;
+  } finally {
+    saveButton.disabled = false;
+  }
+};
+
 document.getElementById("refreshChats").onclick = loadConversations;
 
 document.getElementById("searchButton").onclick = async () => {
