@@ -212,3 +212,9 @@ button:disabled{opacity:.55;cursor:wait;transform:none}
  .call-card{padding:20px 14px}
  .call-controls button{padding:0 12px;font-size:12px}
 }
+
+/* 5 PESO brand logo */
+.brand-mark,.login-mark,.welcome-icon{display:block;object-fit:cover;border:1px solid rgba(190,130,255,.45);box-shadow:0 8px 28px rgba(132,75,225,.3)}
+.brand-mark{width:48px;height:48px;border-radius:15px}
+.login-mark{width:88px;height:88px;margin:0 auto 20px;border-radius:25px}
+.welcome-icon{width:104px;height:104px;border-radius:29px;opacity:1}
