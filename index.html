@@ -45,12 +45,15 @@
           <div><span class="eyebrow">MENSAJERÍA</span><h2>Chats</h2></div>
           <button id="refreshChats" class="icon-button" type="button" title="Actualizar conversaciones" aria-label="Actualizar conversaciones">↻</button>
         </div>
-        <div class="search-box">
-          <span>⌕</span>
-          <input id="searchUsername" type="text" placeholder="Buscar personas..." autocomplete="off">
-          <button id="searchButton" type="button">Buscar</button>
-        </div>
-        <div id="searchResults" class="search-results"></div>
+        <section id="mobileSearchSection" class="mobile-section mobile-search-section">
+          <div class="search-box">
+            <span>⌕</span>
+            <input id="searchUsername" type="text" placeholder="Buscar personas..." autocomplete="off">
+            <button id="searchButton" type="button">Buscar</button>
+          </div>
+          <div id="searchResults" class="search-results"></div>
+        </section>
+        <section id="mobileStoriesSection" class="mobile-section mobile-stories-section">
         <section class="stories-panel">
           <div class="stories-heading"><span>ESTADOS · 24 H</span><button id="addStory" type="button">＋ Mi estado</button></div>
           <div id="storiesList" class="stories-list"><p class="stories-empty">Los estados aparecerán aquí.</p></div>
@@ -62,6 +65,8 @@
             <p id="storyMessage" role="status"></p>
           </form>
         </section>
+        </section>
+        <section id="mobileChatsSection" class="mobile-section mobile-chats-section">
         <div class="list-heading"><span>TUS CONVERSACIONES</span><span id="chatCount">0</span></div>
         <div id="conversationList" class="conversation-list">
           <div class="empty-list">Tus conversaciones aparecerán aquí.</div>
@@ -89,6 +94,12 @@
           </form>
         </section>
         <button id="logout" class="logout-button" type="button">↪ Cerrar sesión</button>
+        </section>
+        <nav class="mobile-bottom-nav" aria-label="Navegación principal">
+          <button type="button" class="mobile-nav-button" data-section="chats" aria-current="page"><span>▣</span><small>Chats</small></button>
+          <button type="button" class="mobile-nav-button" data-section="states"><span>◉</span><small>Estados</small></button>
+          <button type="button" class="mobile-nav-button" data-section="search"><span>⌕</span><small>Buscar</small></button>
+        </nav>
       </aside>
 
       <section id="chat-area" class="chat-panel">
