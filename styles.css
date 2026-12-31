@@ -239,3 +239,13 @@ button:disabled{opacity:.55;cursor:wait;transform:none}
 .message-action-button{padding:3px 0;color:#c5a0ff;background:transparent;font-size:10px;font-weight:600}
 .message-action-button.delete{color:#f19aaa}
 .message-action-button:disabled{opacity:.5}
+
+
+/* Reacciones emoji en mensajes */
+.reaction-bar{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:8px}
+.reaction-chip,.reaction-add,.reaction-picker button{min-width:30px;min-height:27px;padding:3px 8px;border:1px solid rgba(190,145,255,.2);border-radius:999px;background:rgba(12,8,19,.55);font-size:12px;line-height:1.2}
+.reaction-chip.active{border-color:#a66bff;background:rgba(150,91,226,.3);box-shadow:0 0 0 1px rgba(166,107,255,.18)}
+.reaction-add{min-width:27px;padding:3px 7px;color:#d6baff;background:rgba(119,71,176,.18);font-size:15px}
+.reaction-picker{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;padding:6px;border:1px solid var(--line);border-radius:12px;background:#171022}
+.reaction-picker[hidden]{display:none!important}
+.reaction-picker button{min-width:34px;min-height:32px;padding:4px;font-size:16px}
