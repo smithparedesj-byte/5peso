@@ -249,3 +249,10 @@ button:disabled{opacity:.55;cursor:wait;transform:none}
 .reaction-picker{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;padding:6px;border:1px solid var(--line);border-radius:12px;background:#171022}
 .reaction-picker[hidden]{display:none!important}
 .reaction-picker button{min-width:34px;min-height:32px;padding:4px;font-size:16px}
+
+
+/* Fotos enviadas en los chats */
+.photo-button{flex:0 0 44px;min-width:44px;min-height:44px;padding:0;color:#e4d1ff;border:1px solid rgba(174,128,245,.25);background:rgba(119,71,176,.2);font-size:19px}
+.chat-photo{display:block;width:auto;max-width:min(100%,340px);max-height:360px;margin-top:5px;border:1px solid rgba(190,145,255,.2);border-radius:12px;object-fit:contain;cursor:zoom-in}
+.photo-unavailable{color:#e0b6c0;font-size:12px}
+@media(max-width:760px){.photo-button{flex-basis:40px;min-width:40px}.chat-photo{max-width:min(100%,260px);max-height:300px}}
