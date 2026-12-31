@@ -1,3 +1,4 @@
+const APP_VERSION = "__APP_VERSION__"; // Se sustituye durante la compilación Android
 const SUPABASE_URL = "https://taangabvtzpehpsalish.supabase.co";
 const SUPABASE_KEY = "sb_publishable_wKhczy1824N72zafoUEgqA_VwVX7QbG";
 
@@ -2248,3 +2249,53 @@ checkSession();
     }
   });
 })();
+
+
+/* Comprobación de actualizaciones de la aplicación Android */
+async function checkForAppUpdates() {
+  const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
+  if (!isNative || APP_VERSION === "__APP_VERSION__") return;
+  try {
+    const response = await fetch("https://api.github.com/repos/smithparedesj-byte/5peso/releases/latest", {
+      headers: { "Accept": "application/vnd.github+json" },
+      cache: "no-store"
+    });
+    if (!response.ok) return;
+    const release = await response.json();
+    const latest = String(release.tag_name || "").replace(/^v/, "");
+    const currentParts = APP_VERSION.split(".").map(Number);
+    const latestParts = latest.split(".").map(Number);
+    const newer = latestParts.some((part, index) =>
+      part > (currentParts[index] || 0) &&
+      latestParts.slice(0, index).every((value, i) => value === (currentParts[i] || 0))
+    );
+    if (!newer) return;
+    const apk = (release.assets || []).find(asset => asset.name.endsWith(".apk"));
+    if (!apk) return;
+    if (document.getElementById("appUpdateNotice")) return;
+    const notice = document.createElement("aside");
+    notice.id = "appUpdateNotice";
+    notice.setAttribute("role", "status");
+    notice.style.cssText = "position:fixed;z-index:3000;left:14px;right:14px;bottom:90px;padding:16px;border:1px solid #8f4eff;border-radius:16px;background:#171020;color:#fff;box-shadow:0 12px 40px #0008;display:flex;gap:12px;align-items:center;justify-content:space-between;font:14px system-ui";
+    const copy = document.createElement("span");
+    copy.textContent = "Hay una nueva versión de 5 PESO (" + latest + ").";
+    const actions = document.createElement("div");
+    actions.style.cssText = "display:flex;gap:8px;flex-shrink:0";
+    const later = document.createElement("button");
+    later.type = "button";
+    later.textContent = "Luego";
+    later.onclick = () => notice.remove();
+    const update = document.createElement("button");
+    update.type = "button";
+    update.textContent = "Actualizar";
+    update.onclick = () => {
+      window.open(release.html_url, "_blank");
+    };
+    actions.append(later, update);
+    notice.append(copy, actions);
+    document.body.append(notice);
+  } catch (error) {
+    console.warn("No se pudo comprobar la actualización:", error);
+  }
+}
+window.addEventListener("load", () => setTimeout(checkForAppUpdates, 5000));
