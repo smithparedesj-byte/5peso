@@ -75,6 +75,7 @@ async function checkSession() {
     showApp(true);
     await loadConversations();
     subscribeToConversationList();
+    subscribeToCallSignals();
   } else {
     showApp(false);
   }
@@ -482,6 +483,18 @@ async function openChat(conversationId, user) {
     await openChat(conversationId, user);
   };
   head.append(nicknameButton);
+  const voiceCallButton = document.createElement("button");
+  voiceCallButton.type = "button";
+  voiceCallButton.className = "call-action-button";
+  voiceCallButton.textContent = "☎ Voz";
+  voiceCallButton.onclick = () => startCall(conversationId, user, "audio");
+  const videoCallButton = document.createElement("button");
+  videoCallButton.type = "button";
+  videoCallButton.className = "call-action-button";
+  videoCallButton.textContent = "▣ Video";
+  videoCallButton.onclick = () => startCall(conversationId, user, "video");
+  head.append(voiceCallButton, videoCallButton);
+
 
   const messages = document.createElement("div");
   messages.id = "chatMessages";
@@ -578,6 +591,265 @@ async function openChat(conversationId, user) {
 
   await loadMessages();
 }
+
+
+/* 5 PESO: llamadas WebRTC */
+let callPeer = null;
+let callStream = null;
+let callSignalChannel = null;
+let activeCall = null;
+let pendingIce = [];
+let callBusy = false;
+
+const callModal = document.getElementById("callModal");
+const callTitle = document.getElementById("callTitle");
+const callStatus = document.getElementById("callStatus");
+const remoteVideo = document.getElementById("remoteVideo");
+const localVideo = document.getElementById("localVideo");
+const callAccept = document.getElementById("callAccept");
+const callReject = document.getElementById("callReject");
+const callHangup = document.getElementById("callHangup");
+const callMute = document.getElementById("callMute");
+const callCamera = document.getElementById("callCamera");
+
+function showCallModal({ incoming = false, video = false } = {}) {
+  callModal.hidden = false;
+  callModal.classList.toggle("video-call", video);
+  callAccept.hidden = !incoming;
+  callReject.hidden = !incoming;
+  callHangup.hidden = incoming;
+  callMute.hidden = incoming;
+  callCamera.hidden = incoming || !video;
+  remoteVideo.hidden = !video;
+  localVideo.hidden = !video;
+}
+function closeCallModal() {
+  callModal.hidden = true;
+  remoteVideo.srcObject = null;
+  localVideo.srcObject = null;
+}
+function callDescription(signal) {
+  return signal.payload && typeof signal.payload === "object" ? signal.payload : {};
+}
+async function sendCallSignal(type, payload = {}) {
+  if (!activeCall) return;
+  const { error } = await db.from("call_signals").insert({
+    conversation_id: activeCall.conversationId,
+    from_user: currentUser.id,
+    to_user: activeCall.peerId,
+    signal_type: type,
+    payload
+  });
+  if (error) throw error;
+}
+function createCallPeer() {
+  const pc = new RTCPeerConnection({
+    iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+  });
+  pc.onicecandidate = event => {
+    if (event.candidate && activeCall) {
+      sendCallSignal("ice", { candidate: event.candidate.toJSON() }).catch(showCallError);
+    }
+  };
+  pc.ontrack = event => {
+    remoteVideo.srcObject = event.streams[0];
+    remoteVideo.play().catch(() => {});
+  };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === "connected") callStatus.textContent = "Conectado";
+    if (["failed", "disconnected"].includes(pc.connectionState)) {
+      callStatus.textContent = "Conexión inestable. Intenta de nuevo.";
+    }
+    if (pc.connectionState === "closed") finishCall(false);
+  };
+  return pc;
+}
+function showCallError(error) {
+  callStatus.textContent = "Error: " + (error?.message || "No se pudo completar la llamada.");
+}
+async function addPendingIce() {
+  if (!callPeer?.remoteDescription) return;
+  const items = pendingIce.splice(0);
+  for (const candidate of items) {
+    try { await callPeer.addIceCandidate(candidate); } catch (error) { console.warn(error); }
+  }
+}
+async function startCall(conversationId, user, mode) {
+  if (callBusy || activeCall) {
+    alert("Ya hay una llamada activa.");
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) {
+    alert("Este navegador no permite llamadas. Prueba con Chrome actualizado y HTTPS.");
+    return;
+  }
+  callBusy = true;
+  activeCall = {
+    conversationId,
+    peerId: user.id,
+    peerName: nicknameMap.get(user.id) || profileName(user),
+    mode,
+    incoming: false
+  };
+  callTitle.textContent = "Llamando a " + activeCall.peerName;
+  callStatus.textContent = "Esperando respuesta...";
+  showCallModal({ video: mode === "video" });
+  try {
+    callStream = await navigator.mediaDevices.getUserMedia({
+      audio: true,
+      video: mode === "video"
+    });
+    localVideo.srcObject = callStream;
+    localVideo.muted = true;
+    callPeer = createCallPeer();
+    callStream.getTracks().forEach(track => callPeer.addTrack(track, callStream));
+    const offer = await callPeer.createOffer();
+    await callPeer.setLocalDescription(offer);
+    await sendCallSignal("offer", { description: callPeer.localDescription, mode });
+  } catch (error) {
+    showCallError(error);
+    setTimeout(() => finishCall(true), 2200);
+  } finally {
+    callBusy = false;
+  }
+}
+async function acceptIncomingCall() {
+  if (!activeCall || !activeCall.incoming || callBusy) return;
+  callBusy = true;
+  try {
+    callStream = await navigator.mediaDevices.getUserMedia({
+      audio: true,
+      video: activeCall.mode === "video"
+    });
+    localVideo.srcObject = callStream;
+    localVideo.muted = true;
+    callPeer = createCallPeer();
+    callStream.getTracks().forEach(track => callPeer.addTrack(track, callStream));
+    await callPeer.setRemoteDescription(activeCall.offer);
+    await addPendingIce();
+    const answer = await callPeer.createAnswer();
+    await callPeer.setLocalDescription(answer);
+    await sendCallSignal("answer", { description: callPeer.localDescription });
+    callStatus.textContent = "Conectando...";
+    showCallModal({ video: activeCall.mode === "video" });
+  } catch (error) {
+    showCallError(error);
+    setTimeout(() => finishCall(true), 2200);
+  } finally {
+    callBusy = false;
+  }
+}
+async function finishCall(notify = true) {
+  const oldCall = activeCall;
+  activeCall = null;
+  if (notify && oldCall) {
+    try {
+      activeCall = oldCall;
+      await sendCallSignal("hangup");
+    } catch (error) { console.warn(error); }
+    activeCall = null;
+  }
+  if (callPeer) {
+    callPeer.ontrack = null;
+    callPeer.onicecandidate = null;
+    callPeer.close();
+    callPeer = null;
+  }
+  if (callStream) {
+    callStream.getTracks().forEach(track => track.stop());
+    callStream = null;
+  }
+  pendingIce = [];
+  callBusy = false;
+  closeCallModal();
+}
+async function handleCallSignal(signal) {
+  if (!signal || signal.from_user === currentUser.id) return;
+  const payload = callDescription(signal);
+  if (signal.signal_type === "offer") {
+    if (activeCall) {
+      const previous = activeCall;
+      activeCall = {
+        conversationId: signal.conversation_id,
+        peerId: signal.from_user,
+        peerName: "Contacto",
+        mode: payload.mode === "video" ? "video" : "audio",
+        incoming: true,
+        offer: payload.description
+      };
+      try { await sendCallSignal("reject"); } catch (error) { console.warn(error); }
+      activeCall = previous;
+      return;
+    }
+    const { data: profile } = await db.from("profiles")
+      .select("username,display_name")
+      .eq("id", signal.from_user).maybeSingle();
+    activeCall = {
+      conversationId: signal.conversation_id,
+      peerId: signal.from_user,
+      peerName: profile ? profileName(profile) : "Contacto",
+      mode: payload.mode === "video" ? "video" : "audio",
+      incoming: true,
+      offer: payload.description
+    };
+    callTitle.textContent = "Llamada de " + activeCall.peerName;
+    callStatus.textContent = activeCall.mode === "video" ? "Videollamada entrante" : "Llamada de voz entrante";
+    showCallModal({ incoming: true, video: activeCall.mode === "video" });
+    return;
+  }
+  if (!activeCall || signal.conversation_id !== activeCall.conversationId ||
+      signal.from_user !== activeCall.peerId) return;
+  if (signal.signal_type === "answer" && callPeer && !activeCall.incoming) {
+    await callPeer.setRemoteDescription(payload.description);
+    await addPendingIce();
+    callStatus.textContent = "Conectando...";
+  } else if (signal.signal_type === "ice" && payload.candidate) {
+    const candidate = new RTCIceCandidate(payload.candidate);
+    if (callPeer?.remoteDescription) {
+      try { await callPeer.addIceCandidate(candidate); } catch (error) { console.warn(error); }
+    } else {
+      pendingIce.push(candidate);
+    }
+  } else if (signal.signal_type === "reject") {
+    callStatus.textContent = "La llamada fue rechazada.";
+    setTimeout(() => finishCall(false), 1300);
+  } else if (signal.signal_type === "hangup") {
+    callStatus.textContent = "La llamada terminó.";
+    setTimeout(() => finishCall(false), 800);
+  }
+}
+function subscribeToCallSignals() {
+  if (!currentUser) return;
+  if (callSignalChannel) db.removeChannel(callSignalChannel);
+  callSignalChannel = db.channel("calls-" + currentUser.id)
+    .on("postgres_changes", {
+      event: "INSERT", schema: "public", table: "call_signals",
+      filter: "to_user=eq." + currentUser.id
+    }, ({ new: signal }) => handleCallSignal(signal).catch(showCallError))
+    .subscribe();
+}
+callAccept.onclick = () => acceptIncomingCall();
+callReject.onclick = async () => {
+  if (activeCall) {
+    try { await sendCallSignal("reject"); } catch (error) { showCallError(error); }
+  }
+  finishCall(false);
+};
+callHangup.onclick = () => finishCall(true);
+callMute.onclick = () => {
+  if (!callStream) return;
+  const track = callStream.getAudioTracks()[0];
+  if (!track) return;
+  track.enabled = !track.enabled;
+  callMute.textContent = track.enabled ? "Micrófono" : "Activar micrófono";
+};
+callCamera.onclick = () => {
+  if (!callStream) return;
+  const track = callStream.getVideoTracks()[0];
+  if (!track) return;
+  track.enabled = !track.enabled;
+  callCamera.textContent = track.enabled ? "Cámara" : "Activar cámara";
+};
 
 function updateVisibleViewport() {
   const height = window.visualViewport ? window.visualViewport.height : window.innerHeight;
