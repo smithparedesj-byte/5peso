@@ -1068,7 +1068,22 @@ async function openChat(conversationId, user) {
         replyBar.hidden = false;
         input.focus();
       };
-      bubble.append(stamp, replyButton);
+      const copyButton = document.createElement("button");
+      copyButton.type = "button";
+      copyButton.className = "reply-message-button";
+      copyButton.textContent = "Copiar";
+      copyButton.onclick = async () => {
+        const textToCopy = msg.content || (msg.attachment_path ? "📷 Foto" : "");
+        if (!textToCopy) return;
+        try {
+          await navigator.clipboard.writeText(textToCopy);
+          copyButton.textContent = "Copiado ✓";
+          setTimeout(() => { copyButton.textContent = "Copiar"; }, 1400);
+        } catch (error) {
+          alert("No se pudo copiar. Comprueba los permisos del navegador.");
+        }
+      };
+      bubble.append(stamp, replyButton, copyButton);
 
       const messageReactions = reactions.filter(item => item.message_id === msg.id);
       const reactionBar = document.createElement("div");
