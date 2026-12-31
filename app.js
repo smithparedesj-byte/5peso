@@ -812,6 +812,36 @@ async function openChat(conversationId, user) {
       return;
     }
     const messageIds = (data || []).map(item => item.id);
+    const incomingIds = (data || [])
+      .filter(item => item.sender_id !== currentUser.id)
+      .map(item => item.id);
+
+    // Mark incoming messages as read when this conversation is opened.
+    if (incomingIds.length) {
+      const readRows = incomingIds.map(message_id => ({
+        message_id,
+        user_id: currentUser.id
+      }));
+      const { error: readMarkError } = await db.from("message_reads")
+        .upsert(readRows, { onConflict: "message_id,user_id", ignoreDuplicates: true });
+      if (readMarkError) {
+        console.warn("No se pudieron marcar mensajes como leídos:", readMarkError.message);
+      }
+    }
+
+    let readReceipts = [];
+    if (messageIds.length) {
+      const { data: readData, error: readError } = await db
+        .from("message_reads")
+        .select("message_id,user_id,read_at")
+        .in("message_id", messageIds);
+      if (readError) {
+        console.warn("No se pudieron cargar confirmaciones de lectura:", readError.message);
+      } else {
+        readReceipts = readData || [];
+      }
+    }
+
     let reactions = [];
     if (messageIds.length) {
       const { data: reactionData, error: reactionError } = await db
@@ -873,6 +903,15 @@ async function openChat(conversationId, user) {
       }
       const stamp = document.createElement("small");
       stamp.textContent = formatTime(msg.created_at) + (msg.edited_at ? " · editado" : "");
+      if (msg.sender_id === currentUser.id) {
+        const seenByOther = readReceipts.some(receipt =>
+          receipt.message_id === msg.id && receipt.user_id !== currentUser.id
+        );
+        const readStatus = document.createElement("small");
+        readStatus.className = "message-read-status";
+        readStatus.textContent = seenByOther ? " · ✓✓ Visto" : " · ✓ Enviado";
+        stamp.append(readStatus);
+      }
       const replyButton = document.createElement("button");
       replyButton.type = "button";
       replyButton.className = "reply-message-button";
