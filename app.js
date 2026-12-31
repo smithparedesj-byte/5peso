@@ -1004,7 +1004,21 @@ async function openChat(conversationId, user) {
       messages.append(empty);
       return;
     }
+    let previousMessageDay = "";
     for (const msg of data) {
+      const messageDate = new Date(msg.created_at);
+      const messageDay = messageDate.getFullYear() + "-" + messageDate.getMonth() + "-" + messageDate.getDate();
+      if (messageDay !== previousMessageDay) {
+        const separator = document.createElement("div");
+        separator.className = "message-date-separator";
+        const today = new Date();
+        const yesterday = new Date();
+        yesterday.setDate(today.getDate() - 1);
+        const isSameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+        separator.textContent = isSameDay(messageDate, today) ? "Hoy" : isSameDay(messageDate, yesterday) ? "Ayer" : messageDate.toLocaleDateString("es-DO", { day: "numeric", month: "long", year: "numeric" });
+        messages.append(separator);
+        previousMessageDay = messageDay;
+      }
       const wrap = document.createElement("div");
       wrap.className = "message-row " + (msg.sender_id === currentUser.id ? "sent" : "received");
       wrap.dataset.messageId = msg.id;
