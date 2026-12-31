@@ -744,6 +744,27 @@ async function openChat(conversationId, user) {
     await loadConversations();
     await openChat(conversationId, user);
   };
+  const pinnedToggle = document.createElement("button");
+  pinnedToggle.type = "button";
+  pinnedToggle.className = "pinned-toggle";
+  pinnedToggle.textContent = "📌";
+  pinnedToggle.title = "Ver mensajes fijados";
+  pinnedToggle.setAttribute("aria-label", "Ver mensajes fijados");
+  head.append(pinnedToggle);
+
+  const pinnedPanel = document.createElement("div");
+  pinnedPanel.className = "pinned-panel";
+  pinnedPanel.hidden = true;
+  const pinnedTitle = document.createElement("strong");
+  pinnedTitle.textContent = "Mensajes fijados";
+  const pinnedItems = document.createElement("div");
+  pinnedItems.className = "pinned-items";
+  pinnedPanel.append(pinnedTitle, pinnedItems);
+  pinnedToggle.onclick = async () => {
+    pinnedPanel.hidden = !pinnedPanel.hidden;
+    if (!pinnedPanel.hidden) await renderPinnedMessages();
+  };
+
   const searchButton = document.createElement("button");
   searchButton.type = "button";
   searchButton.className = "chat-search-button";
@@ -868,7 +889,7 @@ async function openChat(conversationId, user) {
   send.className = "send-button";
   send.textContent = "Enviar";
   composer.append(replyBar, photoButton, input, send, photoInput);
-  chatArea.append(head, searchPanel, messages, typingIndicator, composer);
+  chatArea.append(head, searchPanel, pinnedPanel, messages, typingIndicator, composer);
 
   function sendTypingState(typing) {
     if (!activeRealtimeChannel) return;
@@ -889,6 +910,33 @@ async function openChat(conversationId, user) {
     localTypingTimer = setTimeout(() => sendTypingState(false), 2200);
   });
 
+  async function renderPinnedMessages() {
+    pinnedItems.innerHTML = "";
+    const { data: pins, error } = await db.from("pinned_messages")
+      .select("message_id,pinned_at").order("pinned_at", { ascending: false });
+    if (error) { pinnedItems.textContent = "No se pudieron cargar los fijados: " + error.message; return; }
+    const ids = (pins || []).map(pin => pin.message_id);
+    if (!ids.length) { pinnedItems.textContent = "Todavía no hay mensajes fijados."; return; }
+    const { data: pinnedRows, error: messageError } = await db.from("messages")
+      .select("id,content,created_at").in("id", ids);
+    if (messageError) { pinnedItems.textContent = "No se pudieron cargar los mensajes: " + messageError.message; return; }
+    (pins || []).forEach(pin => {
+      const msg = (pinnedRows || []).find(row => row.id === pin.message_id);
+      if (!msg) return;
+      const item = document.createElement("button"); item.type = "button"; item.className = "pinned-item";
+      const copy = document.createElement("span"); copy.textContent = msg.content || "📷 Foto";
+      const date = document.createElement("small"); date.textContent = new Date(msg.created_at).toLocaleDateString("es-DO");
+      item.append(copy, date);
+      item.onclick = () => {
+        const target = messages.querySelector('[data-message-id="' + msg.id + '"]');
+        if (!target) { alert("Este mensaje no está cargado en esta conversación."); return; }
+        target.scrollIntoView({ behavior: "smooth", block: "center" }); target.classList.add("search-target");
+        setTimeout(() => target.classList.remove("search-target"), 1600);
+      };
+      pinnedItems.append(item);
+    });
+  }
+
   async function loadMessages() {
     const { data, error } = await db
       .from("messages")
@@ -900,6 +948,12 @@ async function openChat(conversationId, user) {
       return;
     }
     const messageIds = (data || []).map(item => item.id);
+    let pinnedIds = new Set();
+    if (messageIds.length) {
+      const { data: pinData, error: pinError } = await db.from("pinned_messages").select("message_id").in("message_id", messageIds);
+      if (pinError) console.warn("No se pudieron cargar mensajes fijados:", pinError.message);
+      else pinnedIds = new Set((pinData || []).map(pin => pin.message_id));
+    }
     const incomingIds = (data || [])
       .filter(item => item.sender_id !== currentUser.id)
       .map(item => item.id);
@@ -1088,6 +1142,21 @@ async function openChat(conversationId, user) {
       addReaction.onclick = () => { picker.hidden = !picker.hidden; };
       reactionBar.append(addReaction);
       bubble.append(reactionBar, picker);
+
+      const pinButton = document.createElement("button");
+      pinButton.type = "button";
+      pinButton.className = "pin-message-button" + (pinnedIds.has(msg.id) ? " is-pinned" : "");
+      pinButton.textContent = pinnedIds.has(msg.id) ? "📌 Quitar fijado" : "📌 Fijar";
+      pinButton.onclick = async () => {
+        pinButton.disabled = true;
+        const result = pinnedIds.has(msg.id)
+          ? await db.from("pinned_messages").delete().eq("message_id", msg.id)
+          : await db.from("pinned_messages").insert({ message_id: msg.id, pinned_by: currentUser.id });
+        if (result.error) { pinButton.disabled = false; alert("No se pudo actualizar el mensaje fijado: " + result.error.message); return; }
+        await loadMessages();
+        if (!pinnedPanel.hidden) await renderPinnedMessages();
+      };
+      bubble.append(pinButton);
 
       if (msg.sender_id === currentUser.id) {
         const actions = document.createElement("div");
