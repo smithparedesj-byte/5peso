@@ -80,6 +80,27 @@
     </section>
   </main>
 
+
+  <section id="callModal" class="call-modal" hidden role="dialog" aria-modal="true" aria-labelledby="callTitle">
+    <div class="call-card">
+      <div class="call-brand">5 PESO · LLAMADA</div>
+      <h2 id="callTitle">Llamada</h2>
+      <p id="callStatus" role="status">Conectando...</p>
+      <div class="call-video-stage">
+        <video id="remoteVideo" autoplay playsinline></video>
+        <video id="localVideo" autoplay muted playsinline></video>
+      </div>
+      <div class="call-controls">
+        <button id="callAccept" type="button" hidden>Aceptar</button>
+        <button id="callReject" class="call-danger" type="button" hidden>Rechazar</button>
+        <button id="callMute" type="button" hidden>Micrófono</button>
+        <button id="callCamera" type="button" hidden>Cámara</button>
+        <button id="callHangup" class="call-danger" type="button" hidden>Colgar</button>
+      </div>
+      <p class="call-permission-note">Permite el acceso al micrófono y, en videollamadas, a la cámara.</p>
+    </div>
+  </section>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
 </body>
