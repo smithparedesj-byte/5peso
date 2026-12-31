@@ -29,6 +29,9 @@ jobs:
         with:
           node-version: 24
 
+      - name: Validar sintaxis JavaScript
+        run: node --check app.js
+
       - name: Configurar Java
         uses: actions/setup-java@v4
         with:
