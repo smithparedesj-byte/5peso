@@ -712,6 +712,25 @@ document.getElementById("searchUsername").addEventListener("input", async event 
   await renderPeople(data || [], "RESULTADOS");
 });
 
+/* Navegación móvil por secciones, estilo WhatsApp */
+function setMobileSection(section) {
+  document.body.dataset.mobileSection = section;
+  document.querySelectorAll(".mobile-nav-button").forEach(button => {
+    if (button.dataset.section === section) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+}
+document.querySelectorAll(".mobile-nav-button").forEach(button => {
+  button.addEventListener("click", () => {
+    if (document.body.classList.contains("chat-focused")) {
+      document.body.classList.remove("chat-focused");
+      app.classList.remove("mobile-chat-open");
+    }
+    setMobileSection(button.dataset.section);
+  });
+});
+setMobileSection("chats");
+
 document.getElementById("searchButton").onclick = async () => {
   const query = document.getElementById("searchUsername").value.trim();
   if (!query) {
