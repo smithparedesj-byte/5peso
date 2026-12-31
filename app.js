@@ -64,6 +64,160 @@ function formatDay(value) {
   return date.toLocaleDateString("es-DO", { day: "2-digit", month: "2-digit" });
 }
 
+
+/* Estados de 5 PESO: publicaciones que caducan en 24 horas */
+const storiesList = document.getElementById("storiesList");
+const storyForm = document.getElementById("storyForm");
+const storyText = document.getElementById("storyText");
+const storyPhoto = document.getElementById("storyPhoto");
+const storyMessage = document.getElementById("storyMessage");
+
+document.getElementById("addStory").onclick = () => {
+  storyForm.hidden = !storyForm.hidden;
+  if (!storyForm.hidden) storyText.focus();
+};
+document.getElementById("cancelStory").onclick = () => {
+  storyForm.reset();
+  storyForm.hidden = true;
+  storyMessage.textContent = "";
+};
+
+async function loadStories() {
+  if (!currentUser || !storiesList) return;
+  storiesList.innerHTML = '<p class="stories-empty">Cargando estados...</p>';
+  const { data, error } = await db.from("stories")
+    .select("id,user_id,content,media_path,created_at,expires_at")
+    .gt("expires_at", new Date().toISOString())
+    .order("created_at", { ascending: false })
+    .limit(60);
+  if (error) {
+    storiesList.textContent = "No se pudieron cargar los estados: " + error.message;
+    return;
+  }
+  const rows = data || [];
+  const userIds = [...new Set(rows.map(row => row.user_id))];
+  let profiles = [];
+  if (userIds.length) {
+    const result = await db.from("profiles")
+      .select("id,username,display_name,avatar_url")
+      .in("id", userIds);
+    if (result.error) {
+      storiesList.textContent = "No se pudieron cargar los perfiles: " + result.error.message;
+      return;
+    }
+    profiles = result.data || [];
+  }
+  const profileMap = new Map(profiles.map(profile => [profile.id, profile]));
+  storiesList.innerHTML = "";
+  if (!rows.length) {
+    storiesList.innerHTML = '<p class="stories-empty">Todavía no hay estados. ¡Publica el primero!</p>';
+    return;
+  }
+  rows.forEach(story => {
+    const profile = profileMap.get(story.user_id) || {};
+    const name = story.user_id === currentUser.id ? "Mi estado" : profileName(profile);
+    const item = document.createElement("div");
+    item.className = "story-item";
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "story-open";
+    const photo = avatar(name, "story-avatar", profile.avatar_url);
+    const info = document.createElement("span");
+    info.className = "story-info";
+    const title = document.createElement("strong");
+    title.textContent = name;
+    const preview = document.createElement("small");
+    preview.textContent = story.media_path ? (story.content || "📷 Foto") : (story.content || "Estado");
+    const time = document.createElement("small");
+    const remaining = Math.max(0, 24 - Math.floor((Date.now() - new Date(story.created_at).getTime()) / 3600000));
+    time.textContent = "Hace " + Math.max(0, Math.floor((Date.now() - new Date(story.created_at).getTime()) / 3600000)) + " h · " + remaining + " h restantes";
+    info.append(title, preview, time);
+    open.append(photo, info);
+    open.onclick = async () => {
+      if (story.media_path) {
+        const { data: signed, error: signedError } = await db.storage.from("story-photos").createSignedUrl(story.media_path, 300);
+        if (signedError) {
+          alert("No se pudo abrir la foto: " + signedError.message);
+          return;
+        }
+        window.open(signed.signedUrl, "_blank", "noopener");
+      } else {
+        alert(name + "\n\n" + (story.content || ""));
+      }
+    };
+    item.append(open);
+    if (story.user_id === currentUser.id) {
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "story-delete";
+      remove.textContent = "×";
+      remove.title = "Eliminar estado";
+      remove.onclick = async () => {
+        if (!confirm("¿Eliminar este estado?")) return;
+        const { error: deleteError } = await db.from("stories").delete().eq("id", story.id);
+        if (deleteError) alert("No se pudo eliminar: " + deleteError.message);
+        else {
+          if (story.media_path) await db.storage.from("story-photos").remove([story.media_path]);
+          await loadStories();
+        }
+      };
+      item.append(remove);
+    }
+    storiesList.append(item);
+  });
+}
+
+storyForm.onsubmit = async event => {
+  event.preventDefault();
+  if (!currentUser) return;
+  const content = storyText.value.trim();
+  const file = storyPhoto.files?.[0];
+  if (!content && !file) {
+    storyMessage.textContent = "Escribe algo o selecciona una foto.";
+    return;
+  }
+  if (content.length > 500) {
+    storyMessage.textContent = "El texto no puede superar 500 caracteres.";
+    return;
+  }
+  if (file && (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024)) {
+    storyMessage.textContent = "Selecciona una imagen válida de máximo 5 MB.";
+    return;
+  }
+  const publish = document.getElementById("publishStory");
+  publish.disabled = true;
+  storyMessage.textContent = "Publicando estado...";
+  let media_path = null;
+  try {
+    if (file) {
+      const extension = file.type === "image/png" ? "png"
+        : file.type === "image/webp" ? "webp"
+        : file.type === "image/gif" ? "gif" : "jpg";
+      media_path = currentUser.id + "/" + crypto.randomUUID() + "." + extension;
+      const { error: uploadError } = await db.storage.from("story-photos")
+        .upload(media_path, file, { contentType: file.type, upsert: false });
+      if (uploadError) throw uploadError;
+    }
+    const { error } = await db.from("stories").insert({
+      user_id: currentUser.id,
+      content: content || null,
+      media_path
+    });
+    if (error) {
+      if (media_path) await db.storage.from("story-photos").remove([media_path]);
+      throw error;
+    }
+    storyForm.reset();
+    storyForm.hidden = true;
+    storyMessage.textContent = "";
+    await loadStories();
+  } catch (error) {
+    storyMessage.textContent = "No se pudo publicar: " + error.message;
+  } finally {
+    publish.disabled = false;
+  }
+};
+
 async function checkSession() {
   const { data, error } = await db.auth.getSession();
   if (error) {
@@ -74,6 +228,7 @@ async function checkSession() {
     currentUser = data.session.user;
     showApp(true);
     await loadConversations();
+    await loadStories();
     subscribeToConversationList();
   } else {
     showApp(false);
@@ -121,6 +276,7 @@ document.getElementById("signin").onclick = async () => {
   message.textContent = "";
   showApp(true);
   await loadConversations();
+  await loadStories();
   subscribeToConversationList();
 };
 
