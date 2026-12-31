@@ -669,10 +669,21 @@ function createCallPeer() {
       remoteVideo.play().catch(() => {});
     }
   };
+  pc.oniceconnectionstatechange = () => {
+    const state = pc.iceConnectionState;
+    if (state === "checking") callStatus.textContent = "Buscando conexión entre dispositivos...";
+    if (state === "connected" || state === "completed") callStatus.textContent = "Conectado";
+    if (state === "disconnected") callStatus.textContent = "Conexión interrumpida. Intentando recuperar...";
+    if (state === "failed") callStatus.textContent = "No se pudo conectar. Hace falta una ruta TURN o revisar la red.";
+  };
   pc.onconnectionstatechange = () => {
     if (pc.connectionState === "connected") callStatus.textContent = "Conectado";
-    if (["failed", "disconnected"].includes(pc.connectionState)) {
-      callStatus.textContent = "Conexión inestable. Intenta de nuevo.";
+    if (pc.connectionState === "connecting") callStatus.textContent = "Estableciendo audio y vídeo...";
+    if (pc.connectionState === "failed") {
+      callStatus.textContent = "Falló la conexión. La red puede necesitar un servidor TURN.";
+    }
+    if (pc.connectionState === "disconnected") {
+      callStatus.textContent = "Conexión interrumpida. Intentando recuperar...";
     }
     if (pc.connectionState === "closed") finishCall(false);
   };
