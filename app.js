@@ -1344,13 +1344,69 @@ async function openChat(conversationId, user) {
           unavailable.textContent = "No se pudo cargar este audio.";
           bubble.append(unavailable);
         } else {
+          const audioWrap = document.createElement("div");
+          audioWrap.className = "voice-message";
           const player = document.createElement("audio");
-          player.className = "voice-message-player";
-          player.controls = true;
           player.preload = "metadata";
           player.src = audioData.signedUrl;
           player.setAttribute("aria-label", "Nota de voz");
-          bubble.append(player);
+          const playButton = document.createElement("button");
+          playButton.type = "button";
+          playButton.className = "voice-play-button";
+          playButton.textContent = "▶";
+          playButton.setAttribute("aria-label", "Reproducir audio");
+          const timeline = document.createElement("input");
+          timeline.type = "range";
+          timeline.className = "voice-timeline";
+          timeline.min = "0";
+          timeline.max = "100";
+          timeline.value = "0";
+          timeline.setAttribute("aria-label", "Progreso del audio");
+          const durationLabel = document.createElement("span");
+          durationLabel.className = "voice-duration";
+          durationLabel.textContent = "0:00";
+          const clock = seconds => {
+            if (!Number.isFinite(seconds)) return "0:00";
+            const total = Math.floor(seconds);
+            return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
+          };
+          playButton.onclick = async () => {
+            if (player.paused) {
+              try {
+                await player.play();
+              } catch (error) {
+                alert("No se pudo reproducir el audio. Inténtalo de nuevo.");
+              }
+            } else player.pause();
+          };
+          player.addEventListener("play", () => {
+            playButton.textContent = "Ⅱ";
+            playButton.setAttribute("aria-label", "Pausar audio");
+          });
+          player.addEventListener("pause", () => {
+            playButton.textContent = "▶";
+            playButton.setAttribute("aria-label", "Reproducir audio");
+          });
+          player.addEventListener("ended", () => {
+            timeline.value = "0";
+            durationLabel.textContent = clock(player.duration);
+          });
+          player.addEventListener("loadedmetadata", () => {
+            durationLabel.textContent = clock(player.duration);
+          });
+          player.addEventListener("timeupdate", () => {
+            if (Number.isFinite(player.duration) && player.duration > 0) {
+              timeline.value = String(player.currentTime / player.duration * 100);
+              durationLabel.textContent = clock(player.currentTime) + " / " + clock(player.duration);
+            }
+          });
+          timeline.addEventListener("input", () => {
+            if (Number.isFinite(player.duration)) {
+              player.currentTime = Number(timeline.value) / 100 * player.duration;
+            }
+          });
+          audioWrap.append(playButton, timeline, durationLabel, player);
+          bubble.append(audioWrap);
         }
       }
       if (msg.attachment_path) {
