@@ -569,7 +569,7 @@ async function openChat(conversationId, user) {
       messages.append(empty);
       return;
     }
-    data.forEach(async msg => {
+    for (const msg of data) {
       const wrap = document.createElement("div");
       wrap.className = "message-row " + (msg.sender_id === currentUser.id ? "sent" : "received");
       const bubble = document.createElement("div");
@@ -621,7 +621,7 @@ async function openChat(conversationId, user) {
         replyBar.hidden = false;
         input.focus();
       };
-      bubble.append(content, stamp, replyButton);
+      bubble.append(stamp, replyButton);
 
       const messageReactions = reactions.filter(item => item.message_id === msg.id);
       const reactionBar = document.createElement("div");
@@ -756,7 +756,7 @@ async function openChat(conversationId, user) {
 
       wrap.append(bubble);
       messages.append(wrap);
-    });
+    }
     messages.scrollTop = messages.scrollHeight;
   }
 
