@@ -280,3 +280,25 @@ button:disabled{opacity:.55;cursor:wait;transform:none}
 .story-form-actions{display:flex;justify-content:flex-end;gap:7px}
 .story-form-actions button{padding:9px 12px;font-size:10px}
 #storyMessage{margin:0;color:#d8baff;font-size:10px;overflow-wrap:anywhere}
+
+
+/* Centro de notificaciones */
+.topbar{position:relative;z-index:20}
+.topbar-actions{display:flex;align-items:center;gap:18px}
+.notification-button{position:relative;width:40px;height:40px;border:1px solid var(--line);background:rgba(119,71,176,.16);font-size:23px}
+.notification-button span{position:absolute;top:-5px;right:-6px;min-width:19px;height:19px;padding:1px 5px;border:2px solid #100c18;border-radius:20px;background:#a765ff;color:#fff;font-size:10px;line-height:15px}
+.notification-button.notification-arrived{box-shadow:0 0 0 4px var(--glow)}
+.notifications-panel{position:fixed;z-index:50;top:68px;right:max(18px,calc((100% - 1200px)/2));width:min(360px,calc(100vw - 24px));max-height:min(470px,calc(100vh - 90px));overflow:hidden;border:1px solid var(--line);border-radius:17px;background:#171022;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.notifications-heading{display:flex;align-items:center;justify-content:space-between;padding:14px 15px;border-bottom:1px solid var(--line)}
+.notifications-heading strong{font-size:14px}
+.notifications-heading button{width:28px;height:28px;background:rgba(255,255,255,.07);border:1px solid var(--line);font-size:19px}
+.notifications-list{max-height:405px;overflow-y:auto;padding:7px}
+.notifications-empty{padding:24px 12px;color:var(--muted);text-align:center;font-size:12px}
+.notification-item{display:flex;align-items:center;gap:10px;width:100%;padding:10px;text-align:left;border:1px solid transparent;background:transparent}
+.notification-item:hover{transform:none;border-color:var(--line);background:rgba(143,78,255,.1)}
+.notification-item.unread{background:rgba(143,78,255,.12)}
+.notification-avatar{width:38px;height:38px;flex-basis:38px}
+.notification-copy{display:flex;min-width:0;flex-direction:column;gap:3px}
+.notification-copy strong{font-size:12px}
+.notification-copy small{color:var(--muted);font-size:10px}
+@media(max-width:760px){.notifications-panel{top:60px;right:10px}.topbar-actions{gap:10px}}
