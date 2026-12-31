@@ -15,6 +15,11 @@ let activeConversationId = null;
 let activeRealtimeChannel = null;
 let listRealtimeChannel = null;
 let nicknameMap = new Map();
+let notificationChannel = null;
+const notificationsButton = document.getElementById("notificationsButton");
+const notificationsPanel = document.getElementById("notificationsPanel");
+const notificationsList = document.getElementById("notificationsList");
+const notificationBadge = document.getElementById("notificationBadge");
 
 function showApp(active) {
   login.hidden = active;
@@ -218,6 +223,98 @@ storyForm.onsubmit = async event => {
   }
 };
 
+/* Centro de notificaciones de 5 PESO */
+function toggleNotifications(force) {
+  const open = typeof force === "boolean" ? force : notificationsPanel.hidden;
+  notificationsPanel.hidden = !open;
+  notificationsButton.setAttribute("aria-expanded", String(open));
+  if (open) loadNotifications();
+}
+
+notificationsButton.onclick = () => toggleNotifications();
+document.getElementById("closeNotifications").onclick = () => toggleNotifications(false);
+
+async function loadNotifications() {
+  if (!currentUser || !notificationsList) return;
+  notificationsList.innerHTML = '<p class="notifications-empty">Cargando...</p>';
+  const { data, error } = await db.from("notifications")
+    .select("id,actor_id,type,conversation_id,message_id,is_read,created_at")
+    .eq("recipient_id", currentUser.id)
+    .order("created_at", { ascending: false })
+    .limit(30);
+  if (error) {
+    notificationsList.textContent = "No se pudieron cargar: " + error.message;
+    return;
+  }
+  const rows = data || [];
+  const unread = rows.filter(row => !row.is_read).length;
+  notificationBadge.textContent = unread > 99 ? "99+" : String(unread);
+  notificationBadge.hidden = unread === 0;
+  if (!rows.length) {
+    notificationsList.innerHTML = '<p class="notifications-empty">No tienes notificaciones.</p>';
+    return;
+  }
+  const actorIds = [...new Set(rows.map(row => row.actor_id).filter(Boolean))];
+  let profileMap = new Map();
+  if (actorIds.length) {
+    const { data: profiles, error: profileError } = await db.from("profiles")
+      .select("id,username,display_name,avatar_url").in("id", actorIds);
+    if (profileError) {
+      notificationsList.textContent = "No se pudieron cargar los perfiles: " + profileError.message;
+      return;
+    }
+    profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
+  }
+  notificationsList.innerHTML = "";
+  rows.forEach(row => {
+    const profile = profileMap.get(row.actor_id) || {};
+    const name = profileName(profile);
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "notification-item" + (row.is_read ? "" : " unread");
+    const copy = document.createElement("span");
+    copy.className = "notification-copy";
+    const title = document.createElement("strong");
+    title.textContent = name;
+    const detail = document.createElement("small");
+    detail.textContent = row.type === "message" ? "Te envió un mensaje" : "Tienes una notificación nueva";
+    const time = document.createElement("small");
+    time.textContent = new Date(row.created_at).toLocaleString("es-DO", {
+      day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"
+    });
+    copy.append(title, detail, time);
+    item.append(avatar(name, "notification-avatar", profile.avatar_url), copy);
+    item.onclick = async () => {
+      if (!row.is_read) {
+        const { error: updateError } = await db.from("notifications")
+          .update({ is_read: true }).eq("id", row.id).eq("recipient_id", currentUser.id);
+        if (updateError) {
+          alert("No se pudo marcar como leída: " + updateError.message);
+          return;
+        }
+      }
+      await loadNotifications();
+    };
+    notificationsList.append(item);
+  });
+}
+
+function subscribeToNotifications() {
+  if (!currentUser) return;
+  if (notificationChannel) db.removeChannel(notificationChannel);
+  notificationChannel = db.channel("notifications-" + currentUser.id)
+    .on("postgres_changes", {
+      event: "INSERT", schema: "public", table: "notifications",
+      filter: "recipient_id=eq." + currentUser.id
+    }, () => {
+      loadNotifications();
+      notificationsButton.classList.add("notification-arrived");
+      setTimeout(() => notificationsButton.classList.remove("notification-arrived"), 900);
+    })
+    .subscribe();
+  loadNotifications();
+}
+
 async function checkSession() {
   const { data, error } = await db.auth.getSession();
   if (error) {
@@ -230,6 +327,7 @@ async function checkSession() {
     await loadConversations();
     await loadStories();
     subscribeToConversationList();
+    subscribeToNotifications();
   } else {
     showApp(false);
   }
@@ -279,11 +377,13 @@ document.getElementById("signin").onclick = async () => {
   await loadConversations();
   await loadStories();
   subscribeToConversationList();
+  subscribeToNotifications();
 };
 
 document.getElementById("logout").onclick = async () => {
   if (activeRealtimeChannel) await db.removeChannel(activeRealtimeChannel);
   if (listRealtimeChannel) await db.removeChannel(listRealtimeChannel);
+  if (notificationChannel) await db.removeChannel(notificationChannel);
   const { error } = await db.auth.signOut();
   if (error) {
     message.textContent = error.message;
@@ -291,6 +391,8 @@ document.getElementById("logout").onclick = async () => {
   }
   currentUser = null;
   activeConversationId = null;
+  notificationBadge.hidden = true;
+  notificationsPanel.hidden = true;
   showApp(false);
 };
 
