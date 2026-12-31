@@ -69,6 +69,41 @@ jobs:
           path.write_text(text)
           PY
 
+      - name: Crear icono de 5 PESO
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin imagemagick
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          s = s.replace('<application', '<application android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"')
+          p.write_text(s)
+          res = Path("android/app/src/main/res")
+          densities = {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}
+          for density, size in densities.items():
+              folder = res / f"mipmap-{density}"
+              folder.mkdir(parents=True, exist_ok=True)
+              import subprocess
+              subprocess.run(["rsvg-convert","-w",str(size),"-h",str(size),"logo.svg","-o",str(folder/"ic_launcher.png")],check=True)
+          folder = res / "mipmap-xxxhdpi"
+          subprocess.run(["rsvg-convert","-w","432","-h","432","logo.svg","-o","/tmp/5peso-icon.png"],check=True)
+          subprocess.run(["convert","/tmp/5peso-icon.png","-resize","65%","-gravity","center","-background","none","-extent","432x432",str(folder/"ic_launcher_foreground.png")],check=True)
+          for density, size in {"mdpi":108,"hdpi":162,"xhdpi":216,"xxhdpi":324}.items():
+              folder = res / f"mipmap-{density}"
+              folder.mkdir(parents=True, exist_ok=True)
+              subprocess.run(["convert",str(res/"mipmap-xxxhdpi"/"ic_launcher_foreground.png"),"-resize",f"{size}x{size}",str(folder/"ic_launcher_foreground.png")],check=True)
+          anydpi = res / "mipmap-anydpi-v26"
+          anydpi.mkdir(parents=True, exist_ok=True)
+          (anydpi/"ic_launcher.xml").write_text('''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>''')
+          values = res / "values"
+          values.mkdir(parents=True, exist_ok=True)
+          (values/"ic_launcher_background.xml").write_text('''<resources><color name="ic_launcher_background">#09070F</color></resources>''')
+          PY
+
       - name: Sincronizar archivos web
         run: npx cap sync android
 
