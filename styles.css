@@ -361,3 +361,61 @@ button:disabled{opacity:.55;cursor:wait;transform:none}
 .photo-lightbox{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(5,3,10,.94);backdrop-filter:blur(8px)}
 .photo-lightbox img{display:block;max-width:min(94vw,1100px);max-height:88vh;object-fit:contain;border-radius:12px;box-shadow:0 16px 60px rgba(0,0,0,.5)}
 .photo-lightbox-close{position:absolute;top:18px;right:22px;width:42px;height:42px;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:#291b3a;color:#fff;font-size:30px;line-height:1;cursor:pointer}
+
+
+/* Pulido integral de interfaz */
+:root{
+  --surface-glass:rgba(23,16,35,.82);
+  --surface-soft:rgba(255,255,255,.035);
+  --focus-ring:0 0 0 3px rgba(166,107,255,.28);
+}
+html{scroll-behavior:smooth}
+body{min-height:100dvh;background-image:radial-gradient(ellipse at 12% 0%,rgba(128,75,210,.16),transparent 38%),radial-gradient(ellipse at 92% 92%,rgba(82,39,140,.12),transparent 34%),linear-gradient(145deg,#09070f,#0d0915 55%,#09070f)}
+::selection{background:rgba(166,107,255,.38);color:#fff}
+:focus-visible{outline:0;box-shadow:var(--focus-ring)!important;border-color:#b88aff!important}
+button{touch-action:manipulation}
+button:active{transform:scale(.98)}
+.topbar{position:sticky;top:0;backdrop-filter:blur(18px);box-shadow:0 8px 28px rgba(0,0,0,.12)}
+.brand-mark{object-fit:cover}
+#app{border-color:rgba(190,145,255,.2);box-shadow:0 28px 100px rgba(0,0,0,.42),0 0 55px rgba(116,56,213,.07)}
+.sidebar{background:linear-gradient(180deg,rgba(24,17,36,.96),rgba(15,11,23,.96))}
+.chat-panel{background-image:radial-gradient(circle at 50% 35%,rgba(115,65,180,.07),transparent 45%),linear-gradient(180deg,#100c18,#0e0a15)}
+.conversation-item{border-radius:14px;transition:background .18s,border-color .18s,transform .18s}
+.conversation-item:hover{transform:translateX(2px)}
+.avatar{overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.chat-header{position:relative;z-index:2;background:var(--surface-glass);backdrop-filter:blur(16px)}
+.chat-messages{scrollbar-gutter:stable;overscroll-behavior:contain}
+.message-bubble{box-shadow:0 5px 18px rgba(0,0,0,.12);transition:border-color .18s,box-shadow .18s}
+.message-row.sent .message-bubble{background:linear-gradient(145deg,#63399a,#382052)}
+.message-bubble p{overflow-wrap:anywhere}
+.message-composer{position:relative;z-index:2;align-items:center;background:rgba(19,13,29,.94);backdrop-filter:blur(14px);padding-bottom:max(15px,env(safe-area-inset-bottom))}
+.message-composer input{border-radius:15px;background:#0d0914}
+.send-button{min-height:44px;box-shadow:0 6px 18px rgba(116,56,213,.22)}
+.photo-button{border-radius:13px}
+.stories-panel,.profile-panel,.notifications-panel,.pinned-panel,.chat-search-panel{box-shadow:0 12px 30px rgba(0,0,0,.16)}
+.notifications-panel{backdrop-filter:blur(18px)}
+.offline-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#f0ad65;box-shadow:0 0 10px rgba(240,173,101,.4)}
+.topbar-status.is-offline{color:#f0c18e}
+.message-link{word-break:break-word}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:rgba(255,255,255,.025);border-radius:10px}
+::-webkit-scrollbar-thumb{background:rgba(177,133,226,.28);border:2px solid transparent;border-radius:10px;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(177,133,226,.48);background-clip:padding-box}
+@media(max-width:760px){
+  .topbar{position:relative}
+  .topbar-status{font-size:10px}
+  .sidebar{padding:16px 12px 12px}
+  .chat-header{box-shadow:0 5px 18px rgba(0,0,0,.12)}
+  .chat-messages{scrollbar-width:thin}
+  .message-composer{padding-top:9px}
+  .send-button{min-height:42px}
+}
+@media(min-width:761px){
+  main{margin-top:24px;margin-bottom:34px}
+  #app{height:min(790px,calc(100dvh - 126px))}
+  .sidebar{padding:24px 18px 16px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
