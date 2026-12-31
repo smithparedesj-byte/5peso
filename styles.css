@@ -78,6 +78,7 @@ button:disabled{opacity:.55;cursor:wait;transform:none}
 .message-bubble{max-width:min(76%,460px);padding:10px 13px;border:1px solid rgba(174,128,245,.13);border-radius:15px 15px 15px 4px;background:#21182f}
 .message-row.sent .message-bubble{border-color:rgba(180,132,255,.22);border-radius:15px 15px 4px 15px;background:linear-gradient(135deg,#59318c,#392052)}
 .message-bubble p{margin:0;overflow-wrap:anywhere;white-space:pre-wrap;font-size:13px;line-height:1.5}
+.message-link{color:#d7b6ff;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}.message-link:hover{color:#fff}
 .message-bubble small{display:block;margin-top:5px;color:#b8a6ce;text-align:right;font-size:9px}
 .message-composer{display:flex;gap:10px;padding:15px 18px;border-top:1px solid var(--line);background:rgba(20,14,31,.8)}
 .message-composer input{flex:1}
