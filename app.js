@@ -744,8 +744,70 @@ async function openChat(conversationId, user) {
     await loadConversations();
     await openChat(conversationId, user);
   };
-  head.append(nicknameButton);
+  const searchButton = document.createElement("button");
+  searchButton.type = "button";
+  searchButton.className = "chat-search-button";
+  searchButton.textContent = "⌕";
+  searchButton.title = "Buscar en esta conversación";
+  searchButton.setAttribute("aria-label", "Buscar mensajes");
+  head.append(searchButton);
 
+  const searchPanel = document.createElement("div");
+  searchPanel.className = "chat-search-panel";
+  searchPanel.hidden = true;
+  const searchInput = document.createElement("input");
+  searchInput.type = "search";
+  searchInput.placeholder = "Buscar mensajes...";
+  searchInput.setAttribute("aria-label", "Buscar mensajes");
+  const searchResultsList = document.createElement("div");
+  searchResultsList.className = "chat-search-results";
+  searchPanel.append(searchInput, searchResultsList);
+  searchButton.onclick = () => {
+    searchPanel.hidden = !searchPanel.hidden;
+    if (!searchPanel.hidden) searchInput.focus();
+    else {
+      searchInput.value = "";
+      searchResultsList.innerHTML = "";
+      messages.querySelectorAll(".message-row.search-match").forEach(row => row.classList.remove("search-match"));
+    }
+  };
+  searchInput.addEventListener("input", () => {
+    const query = searchInput.value.trim().toLocaleLowerCase();
+    searchResultsList.innerHTML = "";
+    messages.querySelectorAll(".message-row.search-match").forEach(row => row.classList.remove("search-match"));
+    if (query.length < 2) {
+      searchResultsList.textContent = query ? "Escribe al menos 2 caracteres." : "Escribe para buscar mensajes.";
+      return;
+    }
+    const matches = [...messages.querySelectorAll(".message-row")].filter(row =>
+      (row.dataset.searchText || "").toLocaleLowerCase().includes(query)
+    );
+    if (!matches.length) {
+      searchResultsList.textContent = "No se encontraron mensajes.";
+      return;
+    }
+    const count = document.createElement("p");
+    count.className = "chat-search-count";
+    count.textContent = matches.length + (matches.length === 1 ? " resultado" : " resultados");
+    searchResultsList.append(count);
+    matches.forEach(row => {
+      row.classList.add("search-match");
+      const result = document.createElement("button");
+      result.type = "button";
+      result.className = "chat-search-result";
+      const excerpt = document.createElement("span");
+      excerpt.textContent = row.dataset.searchText;
+      const date = document.createElement("small");
+      date.textContent = row.dataset.searchDate;
+      result.append(excerpt, date);
+      result.onclick = () => {
+        row.scrollIntoView({ behavior: "smooth", block: "center" });
+        row.classList.add("search-target");
+        setTimeout(() => row.classList.remove("search-target"), 1600);
+      };
+      searchResultsList.append(result);
+    });
+  });
 
   const messages = document.createElement("div");
   messages.id = "chatMessages";
@@ -806,7 +868,7 @@ async function openChat(conversationId, user) {
   send.className = "send-button";
   send.textContent = "Enviar";
   composer.append(replyBar, photoButton, input, send, photoInput);
-  chatArea.append(head, messages, typingIndicator, composer);
+  chatArea.append(head, searchPanel, messages, typingIndicator, composer);
 
   function sendTypingState(typing) {
     if (!activeRealtimeChannel) return;
@@ -891,6 +953,9 @@ async function openChat(conversationId, user) {
     for (const msg of data) {
       const wrap = document.createElement("div");
       wrap.className = "message-row " + (msg.sender_id === currentUser.id ? "sent" : "received");
+      wrap.dataset.messageId = msg.id;
+      wrap.dataset.searchText = msg.content || (msg.attachment_path ? "Foto" : "");
+      wrap.dataset.searchDate = new Date(msg.created_at).toLocaleString("es-DO", { dateStyle: "medium", timeStyle: "short" });
       const bubble = document.createElement("div");
       bubble.className = "message-bubble";
       const original = msg.reply_to ? data.find(item => item.id === msg.reply_to) : null;
