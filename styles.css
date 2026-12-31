@@ -419,3 +419,18 @@ button:active{transform:scale(.98)}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Perfil público al tocar la identidad del chat */
+.chat-identity.profile-clickable{cursor:pointer;border-radius:14px;padding:4px 8px 4px 4px;margin-left:-4px;transition:background .18s,box-shadow .18s}
+.chat-identity.profile-clickable:hover{background:rgba(166,107,255,.12)}
+.chat-identity.profile-clickable:focus-visible{outline:2px solid #b88aff;outline-offset:2px}
+.public-profile-modal{position:fixed;z-index:12000;inset:0;display:grid;place-items:center;padding:20px;background:rgba(5,3,10,.82);backdrop-filter:blur(12px)}
+.public-profile-modal[hidden]{display:none!important}
+.public-profile-card{position:relative;display:flex;align-items:center;flex-direction:column;width:min(100%,360px);min-height:270px;padding:34px 24px 26px;border:1px solid rgba(190,145,255,.28);border-radius:24px;background:linear-gradient(145deg,#211630,#100c18);box-shadow:0 24px 80px rgba(0,0,0,.55);text-align:center}
+.public-profile-close{position:absolute;top:12px;right:13px;width:34px;height:34px;border:1px solid var(--line);border-radius:50%;background:rgba(255,255,255,.06);color:#fff;font-size:23px}
+.public-profile-photo{width:116px;height:116px;margin:8px 0 17px;border:3px solid rgba(184,138,255,.75);border-radius:50%;object-fit:cover;box-shadow:0 8px 28px rgba(132,75,225,.28)}
+.public-profile-name{max-width:100%;color:#fff;font-size:21px;font-weight:800;overflow-wrap:anywhere}
+.public-profile-username{margin-top:6px;color:#c5a0ff;font-size:14px}
+.public-profile-bio{max-width:100%;margin:16px 0 0;color:#b9adca;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+@media(max-width:760px){.public-profile-card{width:min(100%,340px);padding:32px 20px 24px}.public-profile-photo{width:108px;height:108px}}
