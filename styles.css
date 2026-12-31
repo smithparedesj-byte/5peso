@@ -470,3 +470,16 @@ button:active{transform:scale(.98)}
 .voice-duration{font-size:11px;white-space:nowrap;color:var(--muted,#aaa);font-variant-numeric:tabular-nums}
 .voice-message audio{display:none}
 @media(min-width:700px){.voice-message{width:340px;min-width:280px;padding:9px 12px;gap:12px}.voice-play-button{width:38px;height:38px;flex-basis:38px}.voice-duration{font-size:12px}}
+
+/* Actualizaciones de diciembre: galería compartida y stickers */
+.shared-gallery-panel{padding:12px 16px;border-bottom:1px solid var(--line);background:#171022}
+.shared-gallery-panel[hidden],.sticker-picker[hidden]{display:none!important}
+.shared-gallery-panel>strong{display:block;margin-bottom:9px;color:#c9a9f5;font-size:12px}
+.shared-gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;max-height:230px;overflow:auto;color:var(--muted);font-size:11px}
+.shared-gallery-grid img{width:100%;height:86px;object-fit:cover;border-radius:9px;border:1px solid var(--line);cursor:zoom-in}
+.sticker-button{flex:0 0 40px;width:40px;height:40px;border:1px solid rgba(174,128,245,.22);border-radius:12px;background:rgba(119,71,176,.12);color:#f0e5ff;font-size:22px}
+.sticker-picker{position:absolute;z-index:5;bottom:70px;left:12px;display:grid;grid-template-columns:repeat(6,38px);gap:4px;padding:9px;border:1px solid var(--line);border-radius:13px;background:#171022;box-shadow:0 12px 35px rgba(0,0,0,.4)}
+.sticker-picker button{width:38px;height:38px;padding:0;background:rgba(255,255,255,.05);font-size:20px}
+.voice-waveform{display:flex;align-items:center;justify-content:center;gap:2px;flex:0 1 74px;height:28px;overflow:hidden}
+.voice-waveform i{display:block;width:2px;min-width:2px;height:var(--wave-height);border-radius:4px;background:#b99bff;opacity:.8}
+@media(max-width:760px){.shared-gallery-panel{padding:8px 10px}.shared-gallery-grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}.shared-gallery-grid img{height:70px}.sticker-button{flex-basis:36px;width:36px;height:38px}.voice-waveform{flex-basis:48px}}
