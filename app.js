@@ -750,6 +750,13 @@ async function openChat(conversationId, user) {
   const messages = document.createElement("div");
   messages.id = "chatMessages";
   messages.className = "chat-messages";
+  const typingIndicator = document.createElement("div");
+  typingIndicator.className = "typing-indicator";
+  typingIndicator.textContent = (nicknameMap.get(user.id) || profileName(user)) + " está escribiendo…";
+  typingIndicator.hidden = true;
+  let remoteTypingTimer = null;
+  let localTypingTimer = null;
+  let lastTypingSent = 0;
   let replyingTo = null;
   const composer = document.createElement("div");
   composer.className = "message-composer";
@@ -799,7 +806,26 @@ async function openChat(conversationId, user) {
   send.className = "send-button";
   send.textContent = "Enviar";
   composer.append(replyBar, photoButton, input, send, photoInput);
-  chatArea.append(head, messages, composer);
+  chatArea.append(head, messages, typingIndicator, composer);
+
+  function sendTypingState(typing) {
+    if (!activeRealtimeChannel) return;
+    activeRealtimeChannel.send({
+      type: "broadcast",
+      event: "typing",
+      payload: { user_id: currentUser.id, typing }
+    }).catch(error => console.warn("Typing broadcast:", error));
+  }
+
+  input.addEventListener("input", () => {
+    const now = Date.now();
+    if (input.value.trim() && now - lastTypingSent > 1800) {
+      lastTypingSent = now;
+      sendTypingState(true);
+    }
+    clearTimeout(localTypingTimer);
+    localTypingTimer = setTimeout(() => sendTypingState(false), 2200);
+  });
 
   async function loadMessages() {
     const { data, error } = await db
@@ -1078,6 +1104,8 @@ async function openChat(conversationId, user) {
       return;
     }
     input.value = "";
+    sendTypingState(false);
+    clearTimeout(localTypingTimer);
     replyingTo = null;
     replyBar.hidden = true;
     await loadMessages();
@@ -1146,10 +1174,22 @@ async function openChat(conversationId, user) {
 
   if (activeRealtimeChannel) await db.removeChannel(activeRealtimeChannel);
   activeRealtimeChannel = db.channel("chat-" + conversationId)
+    .on("broadcast", { event: "typing" }, ({ payload }) => {
+      if (!payload || payload.user_id === currentUser.id) return;
+      typingIndicator.hidden = !payload.typing;
+      clearTimeout(remoteTypingTimer);
+      if (payload.typing) {
+        remoteTypingTimer = setTimeout(() => {
+          typingIndicator.hidden = true;
+        }, 3000);
+      }
+    })
     .on("postgres_changes", {
       event: "INSERT", schema: "public", table: "messages",
       filter: "conversation_id=eq." + conversationId
     }, async () => {
+      typingIndicator.hidden = true;
+      clearTimeout(remoteTypingTimer);
       await loadMessages();
       await loadConversations();
     })
