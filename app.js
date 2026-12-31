@@ -75,7 +75,6 @@ async function checkSession() {
     showApp(true);
     await loadConversations();
     subscribeToConversationList();
-    subscribeToCallSignals();
   } else {
     showApp(false);
   }
@@ -106,7 +105,6 @@ document.getElementById("signup").onclick = async () => {
     showApp(true);
     await loadConversations();
     subscribeToConversationList();
-    subscribeToCallSignals();
   }
 };
 
@@ -124,12 +122,9 @@ document.getElementById("signin").onclick = async () => {
   showApp(true);
   await loadConversations();
   subscribeToConversationList();
-  subscribeToCallSignals();
 };
 
 document.getElementById("logout").onclick = async () => {
-  if (activeCall) await finishCall(true);
-  if (callSignalChannel) await db.removeChannel(callSignalChannel);
   if (activeRealtimeChannel) await db.removeChannel(activeRealtimeChannel);
   if (listRealtimeChannel) await db.removeChannel(listRealtimeChannel);
   const { error } = await db.auth.signOut();
@@ -487,17 +482,6 @@ async function openChat(conversationId, user) {
     await openChat(conversationId, user);
   };
   head.append(nicknameButton);
-  const voiceCallButton = document.createElement("button");
-  voiceCallButton.type = "button";
-  voiceCallButton.className = "call-action-button";
-  voiceCallButton.textContent = "☎ Voz";
-  voiceCallButton.onclick = () => startCall(conversationId, user, "audio");
-  const videoCallButton = document.createElement("button");
-  videoCallButton.type = "button";
-  videoCallButton.className = "call-action-button";
-  videoCallButton.textContent = "▣ Video";
-  videoCallButton.onclick = () => startCall(conversationId, user, "video");
-  head.append(voiceCallButton, videoCallButton);
 
 
   const messages = document.createElement("div");
