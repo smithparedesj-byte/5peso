@@ -336,3 +336,17 @@ button:disabled{opacity:.55;cursor:wait;transform:none}
 .message-row.search-match .message-bubble{outline:1px solid rgba(187,135,255,.45)}
 .message-row.search-target .message-bubble{outline:2px solid #c28cff;box-shadow:0 0 0 5px rgba(166,107,255,.18)}
 @media(max-width:760px){.chat-search-panel{padding:8px 10px}.chat-search-results{max-height:155px}.chat-search-button{flex-basis:34px;width:34px;height:34px}}
+
+
+/* Mensajes fijados */
+.pinned-toggle{flex:0 0 38px;width:38px;height:38px;padding:0;border:1px solid rgba(174,128,245,.28);border-radius:12px;background:rgba(119,71,176,.2);color:#eadcff;font-size:17px}
+.pinned-panel{display:flex;flex:0 0 auto;flex-direction:column;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);background:#171022}
+.pinned-panel[hidden]{display:none!important}
+.pinned-panel>strong{color:#c9a9f5;font-size:11px}
+.pinned-items{display:flex;flex-direction:column;gap:5px;max-height:150px;overflow:auto}
+.pinned-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;text-align:left;border:1px solid rgba(174,128,245,.15);border-radius:9px;background:rgba(255,255,255,.035);color:#eee4fa}
+.pinned-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.pinned-item small{flex:0 0 auto;color:#9d8eae;font-size:9px}
+.pin-message-button{margin-top:6px;padding:6px 9px;border:1px solid rgba(174,128,245,.2);border-radius:8px;background:rgba(119,71,176,.12);color:#cdb2ef;font-size:10px}
+.pin-message-button.is-pinned{border-color:rgba(194,140,255,.45);background:rgba(119,71,176,.28);color:#f0ddff}
+@media(max-width:760px){.pinned-panel{padding:8px 10px}.pinned-toggle{flex-basis:34px;width:34px;height:34px}}
