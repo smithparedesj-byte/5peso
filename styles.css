@@ -495,3 +495,29 @@ body.light-theme .message-row.received .message-bubble{background:#f0edf3;color:
 body.light-theme .message-composer input,body.light-theme input,body.light-theme textarea{background:#fff;color:#241a31}
 body.light-theme .chat-status,body.light-theme .conversation-preview,body.light-theme .message-date-separator{color:#71627e}
 @media(max-width:760px){.theme-toggle{width:36px;height:36px}.topbar-actions{gap:7px}}
+
+
+/* Ajuste móvil: mantener visibles las recomendaciones al buscar personas */
+@media (max-width: 760px) {
+  .sidebar {
+    max-height: none;
+    min-height: 0;
+    overflow: visible;
+  }
+  .search-results {
+    max-height: min(36vh, 280px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    flex: 0 0 auto;
+  }
+  .search-result-item {
+    min-width: 0;
+    flex-wrap: nowrap;
+  }
+  .search-result-name {
+    min-width: 0;
+  }
+  .search-message-button {
+    flex: 0 0 auto;
+  }
+}
