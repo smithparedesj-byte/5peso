@@ -671,6 +671,54 @@ document.getElementById("searchButton").onclick = async () => {
   });
 };
 
+
+/* Perfil público de otros usuarios */
+const publicProfileModal = document.getElementById("publicProfileModal");
+const publicProfilePhoto = document.getElementById("publicProfilePhoto");
+const publicProfileName = document.getElementById("publicProfileName");
+const publicProfileUsername = document.getElementById("publicProfileUsername");
+const publicProfileBio = document.getElementById("publicProfileBio");
+
+async function openPublicProfile(user) {
+  if (!user?.id) return;
+  publicProfileModal.hidden = false;
+  publicProfileName.textContent = "Cargando perfil...";
+  publicProfileUsername.textContent = "";
+  publicProfileBio.textContent = "";
+  publicProfilePhoto.removeAttribute("src");
+  publicProfilePhoto.hidden = true;
+
+  const { data, error } = await db.from("profiles")
+    .select("id,username,display_name,bio,avatar_url")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    publicProfileName.textContent = "No se pudo cargar el perfil";
+    publicProfileBio.textContent = error.message;
+    return;
+  }
+  const profile = data || user;
+  publicProfileName.textContent = profileName(profile);
+  publicProfileUsername.textContent = "@" + (profile.username || "usuario");
+  publicProfileBio.textContent = profile.bio || "Sin biografía todavía.";
+  if (profile.avatar_url) {
+    publicProfilePhoto.src = profile.avatar_url;
+    publicProfilePhoto.alt = "Foto de perfil de " + profileName(profile);
+    publicProfilePhoto.hidden = false;
+    publicProfilePhoto.onerror = () => {
+      publicProfilePhoto.hidden = true;
+    };
+  }
+}
+
+document.getElementById("closePublicProfile").onclick = () => {
+  publicProfileModal.hidden = true;
+};
+publicProfileModal.addEventListener("click", event => {
+  if (event.target === publicProfileModal) publicProfileModal.hidden = true;
+});
+
 async function openChat(conversationId, user) {
   activeConversationId = conversationId;
   await loadConversations();
@@ -695,6 +743,18 @@ async function openChat(conversationId, user) {
   const identity = document.createElement("div");
   identity.className = "chat-identity";
   identity.append(avatar(name, "large", user.avatar_url));
+  identity.classList.add("profile-clickable");
+  identity.setAttribute("role", "button");
+  identity.setAttribute("tabindex", "0");
+  identity.setAttribute("aria-label", "Ver perfil de " + name);
+  identity.title = "Ver perfil";
+  identity.onclick = () => openPublicProfile(user);
+  identity.onkeydown = event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openPublicProfile(user);
+    }
+  };
   const text = document.createElement("div");
   const title = document.createElement("h2");
   title.textContent = name;
