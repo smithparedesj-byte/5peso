@@ -519,17 +519,29 @@ async function openChat(conversationId, user) {
     }, 250);
   });
   input.addEventListener("blur", () => document.body.classList.remove("keyboard-open"));
+  const photoInput = document.createElement("input");
+  photoInput.type = "file";
+  photoInput.accept = "image/jpeg,image/png,image/webp,image/gif";
+  photoInput.hidden = true;
+  photoInput.setAttribute("aria-label", "Seleccionar foto");
+  const photoButton = document.createElement("button");
+  photoButton.type = "button";
+  photoButton.className = "photo-button";
+  photoButton.textContent = "📷";
+  photoButton.title = "Enviar una foto";
+  photoButton.setAttribute("aria-label", "Enviar una foto");
+  photoButton.onclick = () => photoInput.click();
   const send = document.createElement("button");
   send.type = "button";
   send.className = "send-button";
   send.textContent = "Enviar";
-  composer.append(replyBar, input, send);
+  composer.append(replyBar, photoButton, input, send, photoInput);
   chatArea.append(head, messages, composer);
 
   async function loadMessages() {
     const { data, error } = await db
       .from("messages")
-       .select("id,sender_id,content,created_at,reply_to,edited_at")
+       .select("id,sender_id,content,created_at,reply_to,edited_at,attachment_path")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: true });
     if (error) {
@@ -573,8 +585,29 @@ async function openChat(conversationId, user) {
         quote.append(quoteLabel, quoteText);
         bubble.append(quote);
       }
-      const content = document.createElement("p");
-      content.textContent = msg.content;
+      if (msg.content && msg.content !== "📷 Foto") {
+        const content = document.createElement("p");
+        content.textContent = msg.content;
+        bubble.append(content);
+      }
+      if (msg.attachment_path) {
+        const { data: signedData, error: signedError } = await db.storage
+          .from("chat-photos").createSignedUrl(msg.attachment_path, 3600);
+        if (signedError) {
+          const unavailable = document.createElement("p");
+          unavailable.className = "photo-unavailable";
+          unavailable.textContent = "No se pudo cargar esta foto.";
+          bubble.append(unavailable);
+        } else {
+          const photo = document.createElement("img");
+          photo.className = "chat-photo";
+          photo.src = signedData.signedUrl;
+          photo.alt = "Foto enviada en el chat";
+          photo.loading = "lazy";
+          photo.onclick = () => window.open(signedData.signedUrl, "_blank", "noopener");
+          bubble.append(photo);
+        }
+      }
       const stamp = document.createElement("small");
       stamp.textContent = formatTime(msg.created_at) + (msg.edited_at ? " · editado" : "");
       const replyButton = document.createElement("button");
@@ -749,6 +782,60 @@ async function openChat(conversationId, user) {
     await loadConversations();
     input.focus();
   }
+
+  photoInput.onchange = async () => {
+    const file = photoInput.files?.[0];
+    if (!file) return;
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+    if (!allowedTypes.includes(file.type)) {
+      alert("Selecciona una imagen JPG, PNG, WEBP o GIF.");
+      photoInput.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      alert("La imagen debe pesar 5 MB o menos.");
+      photoInput.value = "";
+      return;
+    }
+    photoButton.disabled = true;
+    send.disabled = true;
+    photoButton.textContent = "…";
+    try {
+      const extension = file.type === "image/png" ? "png"
+        : file.type === "image/webp" ? "webp"
+        : file.type === "image/gif" ? "gif" : "jpg";
+      const path = conversationId + "/" + crypto.randomUUID() + "." + extension;
+      const { error: uploadError } = await db.storage.from("chat-photos")
+        .upload(path, file, { contentType: file.type, upsert: false });
+      if (uploadError) throw uploadError;
+      const caption = input.value.trim();
+      const { error: insertError } = await db.from("messages").insert({
+        conversation_id: conversationId,
+        sender_id: currentUser.id,
+        content: caption || "📷 Foto",
+        reply_to: replyingTo ? replyingTo.id : null,
+        attachment_path: path
+      });
+      if (insertError) {
+        await db.storage.from("chat-photos").remove([path]);
+        throw insertError;
+      }
+      input.value = "";
+      replyingTo = null;
+      replyBar.hidden = true;
+      photoInput.value = "";
+      await loadMessages();
+      await loadConversations();
+    } catch (error) {
+      alert("No se pudo enviar la foto: " + error.message);
+    } finally {
+      photoButton.disabled = false;
+      send.disabled = false;
+      photoButton.textContent = "📷";
+      photoInput.value = "";
+      input.focus();
+    }
+  };
 
   send.onclick = sendMessage;
   input.addEventListener("keydown", event => {
