@@ -1039,7 +1039,26 @@ async function openChat(conversationId, user) {
       }
       if (msg.content && msg.content !== "📷 Foto") {
         const content = document.createElement("p");
-        content.textContent = msg.content;
+        const linkPattern = /(https?:\/\/[^\s]+|www\.[^\s]+)/gi;
+        let lastIndex = 0;
+        for (const match of msg.content.matchAll(linkPattern)) {
+          const rawUrl = match[0];
+          const start = match.index;
+          let cleanUrl = rawUrl;
+          while (/[.,!?;:)]$/.test(cleanUrl)) cleanUrl = cleanUrl.slice(0, -1);
+          if (!cleanUrl) continue;
+          content.append(document.createTextNode(msg.content.slice(lastIndex, start)));
+          const link = document.createElement("a");
+          link.href = cleanUrl.startsWith("www.") ? "https://" + cleanUrl : cleanUrl;
+          link.textContent = cleanUrl;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.className = "message-link";
+          content.append(link);
+          content.append(document.createTextNode(rawUrl.slice(cleanUrl.length)));
+          lastIndex = start + rawUrl.length;
+        }
+        content.append(document.createTextNode(msg.content.slice(lastIndex)));
         bubble.append(content);
       }
       if (msg.attachment_path) {
