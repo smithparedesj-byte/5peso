@@ -24,10 +24,28 @@ function initials(name) {
   return (name || "?").trim().slice(0, 2).toUpperCase();
 }
 
-function avatar(name, extraClass = "") {
+function profileName(profile) {
+  const display = (profile?.display_name || "").trim();
+  if (display && display.toLowerCase() !== "usuario de 5 peso") return display;
+  return profile?.username || "Usuario";
+}
+
+function avatar(name, extraClass = "", avatarUrl = null) {
   const el = document.createElement("div");
   el.className = "avatar " + extraClass;
-  el.textContent = initials(name);
+  if (avatarUrl) {
+    const img = document.createElement("img");
+    img.src = avatarUrl;
+    img.alt = name || "Foto de perfil";
+    img.loading = "lazy";
+    img.onerror = () => {
+      el.textContent = initials(name);
+      img.remove();
+    };
+    el.append(img);
+  } else {
+    el.textContent = initials(name);
+  }
   return el;
 }
 
@@ -154,7 +172,7 @@ async function loadConversations() {
 
   const { data: profiles, error: profilesError } = await db
     .from("profiles")
-    .select("id,username,display_name")
+    .select("id,username,display_name,avatar_url")
     .in("id", otherIds);
 
   if (profilesError) {
@@ -187,7 +205,7 @@ async function loadConversations() {
   document.getElementById("chatCount").textContent = String(chats.length);
 
   chats.forEach(chat => {
-    const name = chat.profile.display_name || chat.profile.username || "Usuario";
+    const name = profileName(chat.profile);
     const item = document.createElement("button");
     item.type = "button";
     item.className = "conversation-item" + (chat.id === activeConversationId ? " active" : "");
@@ -209,7 +227,7 @@ async function loadConversations() {
     const time = document.createElement("small");
     time.textContent = formatDay(chat.latest?.created_at);
     meta.append(time);
-    item.append(avatar(name), details, meta);
+    item.append(avatar(name, "", chat.profile.avatar_url), details, meta);
     conversationList.append(item);
   });
 }
@@ -251,8 +269,8 @@ document.getElementById("searchButton").onclick = async () => {
   users.forEach(user => {
     const item = document.createElement("div");
     item.className = "search-result-item";
-    const name = user.display_name || user.username;
-    item.append(avatar(name));
+    const name = profileName(user);
+    item.append(avatar(name, "", user.avatar_url));
     const label = document.createElement("span");
     label.className = "search-result-name";
     label.textContent = "@" + user.username;
@@ -285,14 +303,14 @@ async function openChat(conversationId, user) {
   activeConversationId = conversationId;
   await loadConversations();
 
-  const name = user.display_name || user.username || "Usuario";
+  const name = profileName(user);
   chatArea.innerHTML = "";
 
   const head = document.createElement("div");
   head.className = "chat-header";
   const identity = document.createElement("div");
   identity.className = "chat-identity";
-  identity.append(avatar(name, "large"));
+  identity.append(avatar(name, "large", user.avatar_url));
   const text = document.createElement("div");
   const title = document.createElement("h2");
   title.textContent = name;
