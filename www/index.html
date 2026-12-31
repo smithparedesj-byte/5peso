@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#09070f">\n  <meta name="description" content="5 PESO: mensajería privada para conectar, compartir fotos y estados con tus contactos.">\n  <meta name="color-scheme" content="dark">
+  <title>5 PESO</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <link rel="apple-touch-icon" href="logo.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-mark" src="logo.svg" alt="Logo de 5 PESO">
+      <div><h1>5 PESO</h1><p>Conecta con tus amigos</p></div>
+    </div>
+    <div class="topbar-actions">
+      <button id="themeToggle" class="theme-toggle" type="button" aria-label="Cambiar tema" title="Cambiar tema">☀</button>
+    <button id="notificationsButton" class="notification-button" type="button" aria-label="Notificaciones" aria-expanded="false">♢<span id="notificationBadge" hidden>0</span></button>
+      <span class="topbar-status"><span class="online-dot"></span> Conectado</span>
+    </div>
+    <section id="notificationsPanel" class="notifications-panel" hidden aria-label="Notificaciones">
+      <div class="notifications-heading"><strong>Notificaciones</strong><button id="closeNotifications" type="button" aria-label="Cerrar">×</button></div>
+      <div id="notificationsList" class="notifications-list"><p class="notifications-empty">No tienes notificaciones.</p></div>
+    </section>
+  </header>
+
+  <main>
+    <section id="login">
+      <img class="login-mark" src="logo.svg" alt="Logo de 5 PESO">
+      <h2>Bienvenido a 5 PESO</h2>
+      <p class="login-subtitle">Entra, conecta y comparte.</p>
+      <input id="email" type="email" placeholder="Correo electrónico" autocomplete="email">
+      <input id="username" type="text" placeholder="Elige tu nombre de usuario" maxlength="20" autocomplete="username">
+      <input id="password" type="password" placeholder="Contraseña" autocomplete="current-password">
+      <button id="signup">Crear cuenta</button>
+      <button id="signin" class="secondary-button">Iniciar sesión</button>
+      <p id="message" role="status"></p>
+    </section>
+
+    <section id="app" hidden>
+      <aside class="sidebar">
+        <div class="sidebar-heading">
+          <div><span class="eyebrow">MENSAJERÍA</span><h2>Chats</h2></div>
+          <button id="refreshChats" class="icon-button" type="button" title="Actualizar conversaciones" aria-label="Actualizar conversaciones">↻</button>
+        </div>
+        <div class="search-box">
+          <span>⌕</span>
+          <input id="searchUsername" type="text" placeholder="Buscar personas..." autocomplete="off">
+          <button id="searchButton" type="button">Buscar</button>
+        </div>
+        <div id="searchResults" class="search-results"></div>
+        <section class="stories-panel">
+          <div class="stories-heading"><span>ESTADOS · 24 H</span><button id="addStory" type="button">＋ Mi estado</button></div>
+          <div id="storiesList" class="stories-list"><p class="stories-empty">Los estados aparecerán aquí.</p></div>
+          <form id="storyForm" class="story-form" hidden>
+            <textarea id="storyText" maxlength="500" rows="3" placeholder="¿Qué quieres compartir?"></textarea>
+            <label class="story-file-label" for="storyPhoto">📷 Añadir una foto (opcional)</label>
+            <input id="storyPhoto" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+            <div class="story-form-actions"><button id="cancelStory" class="secondary-button" type="button">Cancelar</button><button id="publishStory" type="submit">Publicar</button></div>
+            <p id="storyMessage" role="status"></p>
+          </form>
+        </section>
+        <div class="list-heading"><span>TUS CONVERSACIONES</span><span id="chatCount">0</span></div>
+        <div id="conversationList" class="conversation-list">
+          <div class="empty-list">Tus conversaciones aparecerán aquí.</div>
+        </div>
+        <button id="openProfile" class="profile-open-button" type="button">◉ Mi perfil</button>
+        <section id="profilePanel" class="profile-panel" hidden>
+          <div class="profile-panel-heading">
+            <h3>Editar perfil</h3>
+            <button id="closeProfile" class="profile-close-button" type="button" aria-label="Cerrar">×</button>
+          </div>
+          <form id="profileForm">
+            <div class="profile-preview-wrap">
+              <img id="profilePreview" class="profile-preview" alt="Vista previa de foto de perfil" hidden>
+            </div>
+            <label class="profile-label" for="profilePhoto">Foto de perfil</label>
+            <input id="profilePhoto" type="file" accept="image/*">
+            <label class="profile-label" for="profileDisplayName">Nombre visible</label>
+            <input id="profileDisplayName" type="text" maxlength="40" placeholder="Tu nombre">
+            <label class="profile-label">Nombre de usuario</label>
+            <div id="profileUsername" class="profile-username">@usuario</div>
+            <label class="profile-label" for="profileBio">Biografía</label>
+            <textarea id="profileBio" maxlength="160" rows="3" placeholder="Cuéntales algo sobre ti..."></textarea>
+            <button id="saveProfile" class="profile-save-button" type="submit">Guardar cambios</button>
+            <p id="profileMessage" role="status"></p>
+          </form>
+        </section>
+        <button id="logout" class="logout-button" type="button">↪ Cerrar sesión</button>
+      </aside>
+
+      <section id="chat-area" class="chat-panel">
+        <div class="welcome-chat">
+          <img class="welcome-icon" src="logo.svg" alt="Logo de 5 PESO">
+          <h2>Tu espacio para conectar</h2>
+          <p>Selecciona una conversación o busca a alguien para comenzar a hablar.</p>
+        </div>
+      </section>
+    </section>
+  </main>
+
+
+  <section id="publicProfileModal" class="public-profile-modal" hidden role="dialog" aria-modal="true" aria-labelledby="publicProfileName">
+    <div class="public-profile-card">
+      <button id="closePublicProfile" class="public-profile-close" type="button" aria-label="Cerrar">×</button>
+      <img id="publicProfilePhoto" class="public-profile-photo" alt="Foto de perfil" hidden>
+      <div id="publicProfileName" class="public-profile-name">Perfil</div>
+      <div id="publicProfileUsername" class="public-profile-username"></div>
+      <p id="publicProfileBio" class="public-profile-bio"></p>
+    </div>
+  </section>
+
+  <section id="callModal" class="call-modal" hidden role="dialog" aria-modal="true" aria-labelledby="callTitle">
+    <div class="call-card">
+      <div class="call-brand">5 PESO · LLAMADA</div>
+      <h2 id="callTitle">Llamada</h2>
+      <p id="callStatus" role="status">Conectando...</p>
+      <audio id="remoteAudio" autoplay playsinline></audio>
+      <div class="call-video-stage">
+        <video id="remoteVideo" autoplay playsinline></video>
+        <video id="localVideo" autoplay muted playsinline></video>
+      </div>
+      <div class="call-controls">
+        <button id="callAccept" type="button" hidden>Aceptar</button>
+        <button id="callReject" class="call-danger" type="button" hidden>Rechazar</button>
+        <button id="callMute" type="button" hidden>Micrófono</button>
+        <button id="callCamera" type="button" hidden>Cámara</button>
+        <button id="callHangup" class="call-danger" type="button" hidden>Colgar</button>
+      </div>
+      <p class="call-permission-note">Permite el acceso al micrófono y, en videollamadas, a la cámara.</p>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>
