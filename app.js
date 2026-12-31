@@ -536,6 +536,19 @@ async function openChat(conversationId, user) {
       messages.textContent = "Error cargando mensajes: " + error.message;
       return;
     }
+    const messageIds = (data || []).map(item => item.id);
+    let reactions = [];
+    if (messageIds.length) {
+      const { data: reactionData, error: reactionError } = await db
+        .from("message_reactions")
+        .select("id,message_id,user_id,emoji")
+        .in("message_id", messageIds);
+      if (reactionError) {
+        messages.textContent = "Error cargando reacciones: " + reactionError.message;
+        return;
+      }
+      reactions = reactionData || [];
+    }
     messages.innerHTML = "";
     if (!data || data.length === 0) {
       const empty = document.createElement("div");
@@ -576,6 +589,79 @@ async function openChat(conversationId, user) {
         input.focus();
       };
       bubble.append(content, stamp, replyButton);
+
+      const messageReactions = reactions.filter(item => item.message_id === msg.id);
+      const reactionBar = document.createElement("div");
+      reactionBar.className = "reaction-bar";
+      const grouped = new Map();
+      messageReactions.forEach(item => {
+        const group = grouped.get(item.emoji) || { count: 0, mine: false };
+        group.count += 1;
+        if (item.user_id === currentUser.id) group.mine = true;
+        grouped.set(item.emoji, group);
+      });
+      grouped.forEach((group, emoji) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "reaction-chip" + (group.mine ? " active" : "");
+        chip.textContent = emoji + " " + group.count;
+        chip.title = group.mine ? "Quitar tu reacción" : "Reaccionar";
+        chip.onclick = async () => {
+          chip.disabled = true;
+          let result;
+          if (group.mine) {
+            result = await db.from("message_reactions").delete()
+              .eq("message_id", msg.id).eq("user_id", currentUser.id).eq("emoji", emoji);
+          } else {
+            result = await db.from("message_reactions").insert({
+              message_id: msg.id, user_id: currentUser.id, emoji
+            });
+          }
+          if (result.error) {
+            chip.disabled = false;
+            alert("No se pudo actualizar la reacción: " + result.error.message);
+            return;
+          }
+          await loadMessages();
+        };
+        reactionBar.append(chip);
+      });
+
+      const addReaction = document.createElement("button");
+      addReaction.type = "button";
+      addReaction.className = "reaction-add";
+      addReaction.textContent = "+";
+      addReaction.title = "Añadir reacción";
+      const picker = document.createElement("div");
+      picker.className = "reaction-picker";
+      picker.hidden = true;
+      ["❤️", "😂", "👍", "😮", "😢", "🔥"].forEach(emoji => {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.textContent = emoji;
+        option.setAttribute("aria-label", "Reaccionar con " + emoji);
+        option.onclick = async () => {
+          option.disabled = true;
+          const existing = messageReactions.find(item =>
+            item.user_id === currentUser.id && item.emoji === emoji
+          );
+          const result = existing
+            ? await db.from("message_reactions").delete().eq("id", existing.id)
+            : await db.from("message_reactions").insert({
+                message_id: msg.id, user_id: currentUser.id, emoji
+              });
+          if (result.error) {
+            option.disabled = false;
+            alert("No se pudo actualizar la reacción: " + result.error.message);
+            return;
+          }
+          await loadMessages();
+        };
+        picker.append(option);
+      });
+      addReaction.onclick = () => { picker.hidden = !picker.hidden; };
+      reactionBar.append(addReaction);
+      bubble.append(reactionBar, picker);
 
       if (msg.sender_id === currentUser.id) {
         const actions = document.createElement("div");
