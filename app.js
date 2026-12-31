@@ -259,6 +259,7 @@ document.getElementById("signup").onclick = async () => {
     currentUser = data.session.user;
     showApp(true);
     await loadConversations();
+    await loadStories();
     subscribeToConversationList();
   }
 };
