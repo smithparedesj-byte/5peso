@@ -14,6 +14,7 @@ let currentUser = null;
 let activeConversationId = null;
 let activeRealtimeChannel = null;
 let listRealtimeChannel = null;
+let nicknameMap = new Map();
 
 function showApp(active) {
   login.hidden = active;
@@ -181,6 +182,15 @@ async function loadConversations() {
   }
 
   const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
+  const { data: nicknames, error: nicknameError } = await db
+    .from("contact_nicknames")
+    .select("contact_id,nickname")
+    .eq("owner_id", currentUser.id);
+  if (nicknameError) {
+    conversationList.textContent = "No se pudieron cargar tus apodos: " + nicknameError.message;
+    return;
+  }
+  nicknameMap = new Map((nicknames || []).map(row => [row.contact_id, row.nickname]));
   const chats = await Promise.all(ids.map(async conversationId => {
     const participant = (allMembers || []).find(row =>
       row.conversation_id === conversationId && row.user_id !== currentUser.id
@@ -205,7 +215,7 @@ async function loadConversations() {
   document.getElementById("chatCount").textContent = String(chats.length);
 
   chats.forEach(chat => {
-    const name = profileName(chat.profile);
+    const name = nicknameMap.get(chat.profile.id) || profileName(chat.profile);
     const item = document.createElement("button");
     item.type = "button";
     item.className = "conversation-item" + (chat.id === activeConversationId ? " active" : "");
@@ -303,7 +313,7 @@ async function openChat(conversationId, user) {
   activeConversationId = conversationId;
   await loadConversations();
 
-  const name = profileName(user);
+  const name = nicknameMap.get(user.id) || profileName(user);
   chatArea.innerHTML = "";
 
   const head = document.createElement("div");
@@ -320,6 +330,47 @@ async function openChat(conversationId, user) {
   text.append(title, status);
   identity.append(text);
   head.append(identity);
+  const nicknameButton = document.createElement("button");
+  nicknameButton.type = "button";
+  nicknameButton.className = "nickname-button";
+  nicknameButton.textContent = "Cambiar apodo";
+  nicknameButton.onclick = async () => {
+    const currentNickname = nicknameMap.get(user.id) || "";
+    const answer = window.prompt(
+      "Escribe cómo quieres guardar a esta persona. Déjalo vacío para quitar el apodo.",
+      currentNickname
+    );
+    if (answer === null) return;
+    const nickname = answer.trim();
+    if (nickname.length > 40) {
+      alert("El apodo no puede tener más de 40 caracteres.");
+      return;
+    }
+    nicknameButton.disabled = true;
+    let result;
+    if (nickname) {
+      result = await db.from("contact_nicknames").upsert({
+        owner_id: currentUser.id,
+        contact_id: user.id,
+        nickname
+      }, { onConflict: "owner_id,contact_id" });
+    } else {
+      result = await db.from("contact_nicknames")
+        .delete()
+        .eq("owner_id", currentUser.id)
+        .eq("contact_id", user.id);
+    }
+    nicknameButton.disabled = false;
+    if (result.error) {
+      alert("No se pudo guardar el apodo: " + result.error.message);
+      return;
+    }
+    if (nickname) nicknameMap.set(user.id, nickname);
+    else nicknameMap.delete(user.id);
+    await loadConversations();
+    await openChat(conversationId, user);
+  };
+  head.append(nicknameButton);
 
   const messages = document.createElement("div");
   messages.id = "chatMessages";
