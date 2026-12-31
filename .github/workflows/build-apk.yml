@@ -75,8 +75,10 @@ jobs:
           sudo apt-get install -y librsvg2-bin imagemagick
           python3 - <<'PY'
           from pathlib import Path
+          import re
           p = Path("android/app/src/main/AndroidManifest.xml")
           s = p.read_text()
+          s = re.sub(r' android:(?:icon|roundIcon)="[^"]*"', '', s)
           s = s.replace('<application', '<application android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"')
           p.write_text(s)
           res = Path("android/app/src/main/res")
