@@ -76,8 +76,6 @@ async function checkSession() {
     await loadConversations();
     subscribeToConversationList();
     subscribeToCallSignals();
-    subscribeToCallSignals();
-    subscribeToCallSignals();
   } else {
     showApp(false);
   }
@@ -108,6 +106,7 @@ document.getElementById("signup").onclick = async () => {
     showApp(true);
     await loadConversations();
     subscribeToConversationList();
+    subscribeToCallSignals();
   }
 };
 
@@ -125,6 +124,7 @@ document.getElementById("signin").onclick = async () => {
   showApp(true);
   await loadConversations();
   subscribeToConversationList();
+  subscribeToCallSignals();
 };
 
 document.getElementById("logout").onclick = async () => {
