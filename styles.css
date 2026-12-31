@@ -445,3 +445,9 @@ button:active{transform:scale(.98)}
 .search-result-name{flex:1;min-width:0;padding:6px 2px;overflow:hidden;color:#e9ddf8;text-align:left;text-overflow:ellipsis;white-space:nowrap;background:transparent;font-size:11px}
 .search-message-button{flex:0 0 auto;padding:8px 11px;border:1px solid rgba(174,128,245,.25);border-radius:9px;background:rgba(119,71,176,.2);color:#eadcff;font-size:10px}
 .search-message-button:disabled{opacity:.55}
+
+
+/* Botón para compartir ubicación GPS */
+.location-button{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border:1px solid rgba(174,128,245,.22);border-radius:12px;background:rgba(119,71,176,.12);color:#f0e5ff;font-size:19px;cursor:pointer;transition:background .18s,border-color .18s}
+.location-button:hover{background:rgba(119,71,176,.28);border-color:rgba(174,128,245,.5)}
+.location-button:disabled{opacity:.55;cursor:wait}
