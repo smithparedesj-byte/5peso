@@ -1749,3 +1749,44 @@ if (window.visualViewport) {
 }
 
 checkSession();
+
+
+// Mejoras globales de experiencia y accesibilidad
+(function enhanceAppExperience() {
+  const connectionStatus = document.querySelector(".topbar-status");
+  const updateConnectionStatus = () => {
+    if (!connectionStatus) return;
+    const online = navigator.onLine;
+    connectionStatus.innerHTML = online
+      ? '<span class="online-dot"></span> Conectado'
+      : '<span class="offline-dot"></span> Sin conexión';
+    connectionStatus.classList.toggle("is-offline", !online);
+    connectionStatus.setAttribute("role", "status");
+    connectionStatus.setAttribute("aria-live", "polite");
+  };
+  window.addEventListener("online", updateConnectionStatus);
+  window.addEventListener("offline", updateConnectionStatus);
+  updateConnectionStatus();
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      if (notificationsPanel && !notificationsPanel.hidden) toggleNotifications(false);
+      if (profilePanel && !profilePanel.hidden) profilePanel.hidden = true;
+      const search = document.querySelector(".chat-search-panel");
+      if (search && !search.hidden) {
+        search.hidden = true;
+        const field = search.querySelector("input");
+        if (field) field.value = "";
+      }
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      if (app.hidden) return;
+      event.preventDefault();
+      const field = document.getElementById("searchUsername");
+      if (field) {
+        field.focus();
+        field.select();
+      }
+    }
+  });
+})();
