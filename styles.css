@@ -302,3 +302,20 @@ button:disabled{opacity:.55;cursor:wait;transform:none}
 .notification-copy strong{font-size:12px}
 .notification-copy small{color:var(--muted);font-size:10px}
 @media(max-width:760px){.notifications-panel{top:60px;right:10px}.topbar-actions{gap:10px}}
+
+
+/* Realtime typing indicator */
+.typing-indicator {
+  padding: 5px 16px 7px;
+  color: #b99bff;
+  font-size: 12px;
+  line-height: 1.4;
+  animation: typingFadeIn .18s ease-out;
+}
+.typing-indicator[hidden] {
+  display: none;
+}
+@keyframes typingFadeIn {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
