@@ -15,7 +15,7 @@ on:
       - ".github/workflows/build-apk.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -39,6 +39,7 @@ jobs:
         run: |
           mkdir -p www
           cp index.html app.js styles.css logo.svg www/
+          sed -i "s/__APP_VERSION__/1.0.$GITHUB_RUN_NUMBER/g" www/app.js
 
       - name: Instalar dependencias
         run: npm install
@@ -109,14 +110,41 @@ jobs:
       - name: Sincronizar archivos web
         run: npx cap sync android
 
+      - name: Asignar versión Android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          s = re.sub(r"versionCode\s+\d+", "versionCode " + os.environ["GITHUB_RUN_NUMBER"], s, count=1)
+          s = re.sub(r'versionName "[^"]+"', 'versionName "1.0.' + os.environ["GITHUB_RUN_NUMBER"] + '"', s, count=1)
+          p.write_text(s)
+          PY
+
       - name: Compilar APK de prueba
         working-directory: android
         run: ./gradlew assembleDebug
 
-      - name: Guardar APK
+      - name: Preparar APK con versión
+        run: |
+          mkdir -p release
+          cp android/app/build/outputs/apk/debug/app-debug.apk "release/5PESO-v1.0.$GITHUB_RUN_NUMBER.apk"
+
+      - name: Guardar APK como artefacto
         uses: actions/upload-artifact@v4
         with:
           name: 5PESO-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: release/*.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
+
+      - name: Publicar versión para actualización
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: "v1.0.${{ github.run_number }}"
+          name: "5 PESO v1.0.${{ github.run_number }}"
+          generate_release_notes: true
+          files: release/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
