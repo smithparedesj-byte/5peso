@@ -415,8 +415,16 @@ async function openChat(conversationId, user) {
   const name = nicknameMap.get(user.id) || profileName(user);
   chatArea.innerHTML = "";
 
+  app.classList.add("mobile-chat-open");
   const head = document.createElement("div");
   head.className = "chat-header";
+  const backButton = document.createElement("button");
+  backButton.type = "button";
+  backButton.className = "mobile-back-button";
+  backButton.textContent = "←";
+  backButton.setAttribute("aria-label", "Volver a conversaciones");
+  backButton.onclick = () => app.classList.remove("mobile-chat-open");
+  head.append(backButton);
   const identity = document.createElement("div");
   identity.className = "chat-identity";
   identity.append(avatar(name, "large", user.avatar_url));
