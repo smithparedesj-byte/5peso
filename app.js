@@ -1056,7 +1056,34 @@ async function openChat(conversationId, user) {
           photo.src = signedData.signedUrl;
           photo.alt = "Foto enviada en el chat";
           photo.loading = "lazy";
-          photo.onclick = () => window.open(signedData.signedUrl, "_blank", "noopener");
+          photo.onclick = () => {
+            const viewer = document.createElement("div");
+            viewer.className = "photo-lightbox";
+            viewer.setAttribute("role", "dialog");
+            viewer.setAttribute("aria-label", "Vista de foto");
+            const fullImage = document.createElement("img");
+            fullImage.src = signedData.signedUrl;
+            fullImage.alt = "Foto ampliada";
+            const closeViewer = document.createElement("button");
+            closeViewer.type = "button";
+            closeViewer.className = "photo-lightbox-close";
+            closeViewer.textContent = "×";
+            closeViewer.setAttribute("aria-label", "Cerrar foto");
+            const close = () => {
+              viewer.remove();
+              document.removeEventListener("keydown", onKeyDown);
+            };
+            const onKeyDown = event => {
+              if (event.key === "Escape") close();
+            };
+            closeViewer.onclick = close;
+            viewer.onclick = event => {
+              if (event.target === viewer) close();
+            };
+            viewer.append(fullImage, closeViewer);
+            document.body.append(viewer);
+            document.addEventListener("keydown", onKeyDown);
+          };
           bubble.append(photo);
           const savePhotoButton = document.createElement("button");
           savePhotoButton.type = "button";
