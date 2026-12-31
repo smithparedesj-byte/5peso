@@ -615,50 +615,54 @@ profileForm.onsubmit = async event => {
 
 document.getElementById("refreshChats").onclick = loadConversations;
 
-document.getElementById("searchButton").onclick = async () => {
-  const username = document.getElementById("searchUsername").value.trim();
+
+async function renderPeople(users, heading = "") {
   searchResults.innerHTML = "";
-  if (!username) {
-    searchResults.textContent = "Escribe un nombre de usuario.";
-    return;
+  if (heading) {
+    const title = document.createElement("div");
+    title.className = "search-section-title";
+    title.textContent = heading;
+    searchResults.append(title);
   }
-  searchResults.textContent = "Buscando...";
-  const { data, error } = await db
-    .from("profiles")
-    .select("id,username,display_name")
-    .ilike("username", "%" + username + "%")
-    .limit(10);
-  if (error) {
-    searchResults.textContent = error.message;
-    return;
-  }
-  const users = (data || []).filter(user => user.id !== currentUser?.id);
-  searchResults.innerHTML = "";
   if (!users.length) {
-    searchResults.textContent = "No se encontraron usuarios.";
+    const empty = document.createElement("p");
+    empty.className = "search-hint";
+    empty.textContent = "No se encontraron personas.";
+    searchResults.append(empty);
     return;
   }
   users.forEach(user => {
     const item = document.createElement("div");
     item.className = "search-result-item";
     const name = profileName(user);
-    item.append(avatar(name, "", user.avatar_url));
-    const label = document.createElement("span");
+    const face = avatar(name, "", user.avatar_url);
+    face.classList.add("search-result-avatar");
+    face.title = "Ver perfil";
+    face.style.cursor = "pointer";
+    face.onclick = () => openPublicProfile(user);
+    const label = document.createElement("button");
+    label.type = "button";
     label.className = "search-result-name";
-    label.textContent = "@" + user.username;
+    label.textContent = "@" + (user.username || "usuario");
+    label.title = "Ver perfil";
+    label.onclick = () => openPublicProfile(user);
     const button = document.createElement("button");
     button.type = "button";
+    button.className = "search-message-button";
     button.textContent = "Mensaje";
     button.onclick = async () => {
       button.disabled = true;
       button.textContent = "Abriendo...";
-      const { data: conversationId, error: createError } = await db.rpc(
+      const { data: conversationId, error } = await db.rpc(
         "create_private_chat", { target_user_id: user.id }
       );
-      if (createError) {
+      if (error) {
         button.disabled = false;
         button.textContent = "Mensaje";
-        searchResults.append(" " + createError.message);
+        const err = document.createElement("p");
+        err.className = "search-hint";
+        err.textContent = error.message;
+        item.append(err);
         return;
       }
       searchResults.innerHTML = "";
@@ -666,9 +670,65 @@ document.getElementById("searchButton").onclick = async () => {
       await loadConversations();
       await openChat(conversationId, user);
     };
-    item.append(label, button);
+    item.append(face, label, button);
     searchResults.append(item);
   });
+}
+
+async function loadSuggestedPeople() {
+  if (!currentUser) return;
+  searchResults.innerHTML = '<p class="search-hint">Buscando personas para ti...</p>';
+  const { data, error } = await db.from("profiles")
+    .select("id,username,display_name,avatar_url")
+    .neq("id", currentUser.id)
+    .order("username", { ascending: true })
+    .limit(6);
+  if (error) {
+    searchResults.textContent = "No se pudieron cargar sugerencias: " + error.message;
+    return;
+  }
+  await renderPeople(data || [], "PERSONAS SUGERIDAS");
+}
+
+document.getElementById("searchUsername").addEventListener("focus", () => {
+  if (!document.getElementById("searchUsername").value.trim()) loadSuggestedPeople();
+});
+
+document.getElementById("searchUsername").addEventListener("input", async event => {
+  const query = event.target.value.trim();
+  if (!query) {
+    await loadSuggestedPeople();
+    return;
+  }
+  const { data, error } = await db.from("profiles")
+    .select("id,username,display_name,avatar_url")
+    .neq("id", currentUser.id)
+    .ilike("username", "%" + query + "%")
+    .limit(10);
+  if (error) {
+    searchResults.textContent = error.message;
+    return;
+  }
+  await renderPeople(data || [], "RESULTADOS");
+});
+
+document.getElementById("searchButton").onclick = async () => {
+  const query = document.getElementById("searchUsername").value.trim();
+  if (!query) {
+    await loadSuggestedPeople();
+    return;
+  }
+  searchResults.innerHTML = '<p class="search-hint">Buscando...</p>';
+  const { data, error } = await db.from("profiles")
+    .select("id,username,display_name,avatar_url")
+    .neq("id", currentUser.id)
+    .ilike("username", "%" + query + "%")
+    .limit(10);
+  if (error) {
+    searchResults.textContent = error.message;
+    return;
+  }
+  await renderPeople(data || [], "RESULTADOS");
 };
 
 
