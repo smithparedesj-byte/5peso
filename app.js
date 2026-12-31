@@ -569,7 +569,7 @@ async function openChat(conversationId, user) {
       messages.append(empty);
       return;
     }
-    data.forEach(msg => {
+    data.forEach(async msg => {
       const wrap = document.createElement("div");
       wrap.className = "message-row " + (msg.sender_id === currentUser.id ? "sent" : "received");
       const bubble = document.createElement("div");
