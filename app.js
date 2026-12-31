@@ -1044,6 +1044,34 @@ async function openChat(conversationId, user) {
           photo.loading = "lazy";
           photo.onclick = () => window.open(signedData.signedUrl, "_blank", "noopener");
           bubble.append(photo);
+          const savePhotoButton = document.createElement("button");
+          savePhotoButton.type = "button";
+          savePhotoButton.className = "reply-message-button";
+          savePhotoButton.textContent = "Descargar foto";
+          savePhotoButton.onclick = async () => {
+            savePhotoButton.disabled = true;
+            savePhotoButton.textContent = "Descargando...";
+            try {
+              const response = await fetch(signedData.signedUrl);
+              if (!response.ok) throw new Error("No se pudo descargar la foto.");
+              const blob = await response.blob();
+              const objectUrl = URL.createObjectURL(blob);
+              const link = document.createElement("a");
+              link.href = objectUrl;
+              link.download = "5peso-foto-" + msg.id + ".jpg";
+              document.body.append(link);
+              link.click();
+              link.remove();
+              setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+              savePhotoButton.textContent = "Descargada ✓";
+              setTimeout(() => { savePhotoButton.textContent = "Descargar foto"; savePhotoButton.disabled = false; }, 1500);
+            } catch (error) {
+              savePhotoButton.textContent = "Descargar foto";
+              savePhotoButton.disabled = false;
+              alert(error.message || "No se pudo descargar la foto.");
+            }
+          };
+          bubble.append(savePhotoButton);
         }
       }
       const stamp = document.createElement("small");
