@@ -218,3 +218,17 @@ button:disabled{opacity:.55;cursor:wait;transform:none}
 .brand-mark{width:48px;height:48px;border-radius:15px}
 .login-mark{width:88px;height:88px;margin:0 auto 20px;border-radius:25px}
 .welcome-icon{width:104px;height:104px;border-radius:29px;opacity:1}
+
+
+/* Respuestas a mensajes */
+.message-composer{flex-wrap:wrap}
+.reply-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:9px 11px;border-left:3px solid #a66bff;border-radius:9px;background:rgba(150,91,226,.13)}
+.reply-bar[hidden]{display:none!important}
+.reply-details{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.reply-details strong{color:#c9a8ff;font-size:11px}
+.reply-details span{overflow:hidden;color:#c5b9d2;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.reply-cancel{width:28px;height:28px;padding:0;color:#e7d9f7;background:transparent;font-size:22px}
+.message-quote{display:flex;flex-direction:column;gap:3px;margin-bottom:8px;padding:7px 9px;border-left:3px solid #b17aff;border-radius:6px;background:rgba(174,119,255,.12)}
+.message-quote strong{color:#c9a8ff;font-size:10px}
+.message-quote span{overflow:hidden;color:#d0c4dc;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.reply-message-button{display:block;margin:5px 0 0 auto;padding:3px 0;color:#c5a0ff;background:transparent;font-size:10px}
