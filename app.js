@@ -1056,11 +1056,113 @@ async function openChat(conversationId, user) {
     }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
   };
 
+  let mediaRecorder = null;
+  let audioStream = null;
+  let audioChunks = [];
+  let recordingStartedAt = 0;
+  const recordButton = document.createElement("button");
+  recordButton.type = "button";
+  recordButton.className = "voice-record-button";
+  recordButton.textContent = "🎙️";
+  recordButton.title = "Grabar nota de voz";
+  recordButton.setAttribute("aria-label", "Grabar nota de voz");
+
+  async function finishVoiceRecording(sendAudio) {
+    if (!mediaRecorder || mediaRecorder.state === "inactive") return;
+    const recorder = mediaRecorder;
+    recorder.onstop = async () => {
+      const chunks = audioChunks;
+      audioChunks = [];
+      if (audioStream) audioStream.getTracks().forEach(track => track.stop());
+      audioStream = null;
+      mediaRecorder = null;
+      recordButton.disabled = false;
+      recordButton.textContent = "🎙️";
+      recordButton.classList.remove("is-recording");
+      if (!sendAudio || !chunks.length) return;
+      const mime = recorder.mimeType || "audio/webm";
+      const extension = mime.includes("ogg") ? "ogg" : mime.includes("mp4") ? "m4a" : "webm";
+      const blob = new Blob(chunks, { type: mime });
+      if (blob.size > 10 * 1024 * 1024) {
+        alert("El audio supera el límite de 10 MB. Graba uno más corto.");
+        return;
+      }
+      recordButton.disabled = true;
+      recordButton.textContent = "…";
+      send.disabled = true;
+      const path = conversationId + "/" + crypto.randomUUID() + "." + extension;
+      try {
+        const { error: uploadError } = await db.storage.from("chat-audios")
+          .upload(path, blob, { contentType: mime, upsert: false });
+        if (uploadError) throw uploadError;
+        const { error: insertError } = await db.from("messages").insert({
+          conversation_id: conversationId,
+          sender_id: currentUser.id,
+          content: "🎙️ Nota de voz",
+          reply_to: replyingTo ? replyingTo.id : null,
+          audio_path: path
+        });
+        if (insertError) {
+          await db.storage.from("chat-audios").remove([path]);
+          throw insertError;
+        }
+        replyingTo = null;
+        replyBar.hidden = true;
+        await loadMessages();
+        await loadConversations();
+      } catch (error) {
+        alert("No se pudo enviar el audio: " + error.message);
+      } finally {
+        recordButton.disabled = false;
+        recordButton.textContent = "🎙️";
+        send.disabled = false;
+      }
+    };
+    recorder.stop();
+  }
+
+  recordButton.onclick = async () => {
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+      const elapsed = Date.now() - recordingStartedAt;
+      if (elapsed < 700) {
+        alert("Graba al menos un segundo antes de enviar.");
+        return;
+      }
+      await finishVoiceRecording(true);
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      alert("Tu navegador no admite grabación de audio. Prueba con Chrome actualizado y HTTPS.");
+      return;
+    }
+    try {
+      audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const supported = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"]
+        .find(type => MediaRecorder.isTypeSupported(type));
+      mediaRecorder = supported ? new MediaRecorder(audioStream, { mimeType: supported }) : new MediaRecorder(audioStream);
+      audioChunks = [];
+      mediaRecorder.ondataavailable = event => {
+        if (event.data?.size) audioChunks.push(event.data);
+      };
+      mediaRecorder.start();
+      recordingStartedAt = Date.now();
+      recordButton.textContent = "⏹️";
+      recordButton.title = "Detener y enviar audio";
+      recordButton.classList.add("is-recording");
+    } catch (error) {
+      if (audioStream) audioStream.getTracks().forEach(track => track.stop());
+      audioStream = null;
+      alert(error.name === "NotAllowedError"
+        ? "No diste permiso para usar el micrófono."
+        : "No se pudo iniciar la grabación: " + error.message);
+    }
+  };
+
   const send = document.createElement("button");
   send.type = "button";
   send.className = "send-button";
   send.textContent = "Enviar";
-  composer.append(replyBar, photoButton, locationButton, input, send, photoInput);
+  composer.append(replyBar, photoButton, locationButton, recordButton, input, send, photoInput);
   chatArea.append(head, searchPanel, pinnedPanel, messages, typingIndicator, composer);
 
   function sendTypingState(typing) {
@@ -1112,7 +1214,7 @@ async function openChat(conversationId, user) {
   async function loadMessages() {
     const { data, error } = await db
       .from("messages")
-       .select("id,sender_id,content,created_at,reply_to,edited_at,attachment_path")
+       .select("id,sender_id,content,created_at,reply_to,edited_at,attachment_path,audio_path")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: true });
     if (error) {
@@ -1232,6 +1334,24 @@ async function openChat(conversationId, user) {
         }
         content.append(document.createTextNode(msg.content.slice(lastIndex)));
         bubble.append(content);
+      }
+      if (msg.audio_path) {
+        const { data: audioData, error: audioError } = await db.storage
+          .from("chat-audios").createSignedUrl(msg.audio_path, 3600);
+        if (audioError) {
+          const unavailable = document.createElement("p");
+          unavailable.className = "photo-unavailable";
+          unavailable.textContent = "No se pudo cargar este audio.";
+          bubble.append(unavailable);
+        } else {
+          const player = document.createElement("audio");
+          player.className = "voice-message-player";
+          player.controls = true;
+          player.preload = "metadata";
+          player.src = audioData.signedUrl;
+          player.setAttribute("aria-label", "Nota de voz");
+          bubble.append(player);
+        }
       }
       if (msg.attachment_path) {
         const { data: signedData, error: signedError } = await db.storage
