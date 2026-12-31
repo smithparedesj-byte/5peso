@@ -339,31 +339,78 @@ async function checkSession() {
 }
 
 document.getElementById("signup").onclick = async () => {
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-  const username = document.getElementById("username").value.trim().toLowerCase();
+  const emailInput = document.getElementById("email");
+  const passwordInput = document.getElementById("password");
+  const usernameInput = document.getElementById("username");
+  const email = emailInput.value.trim().toLowerCase();
+  const password = passwordInput.value;
+  const username = usernameInput.value.trim().toLowerCase();
+  const signupButton = document.getElementById("signup");
 
-  message.textContent = "Creando cuenta...";
+  message.textContent = "";
+  if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    message.textContent = "Escribe un correo electrónico válido.";
+    emailInput.focus();
+    return;
+  }
   if (!/^[a-z0-9_]{3,20}$/.test(username)) {
-    message.textContent = "Usa entre 3 y 20 caracteres: letras, números o guion bajo.";
+    message.textContent = "El usuario debe tener entre 3 y 20 caracteres: letras, números o guion bajo.";
+    usernameInput.focus();
     return;
   }
-  const { data, error } = await db.auth.signUp({
-    email,
-    password,
-    options: { data: { username, display_name: username } }
-  });
-  if (error) {
-    message.textContent = error.message;
+  if (password.length < 8) {
+    message.textContent = "La contraseña debe tener al menos 8 caracteres.";
+    passwordInput.focus();
     return;
   }
-  message.textContent = "Revisa tu correo para confirmar tu cuenta.";
-  if (data.session) {
-    currentUser = data.session.user;
-    showApp(true);
-    await loadConversations();
-    await loadStories();
-    subscribeToConversationList();
+
+  signupButton.disabled = true;
+  signupButton.textContent = "Creando cuenta...";
+  message.textContent = "Estamos creando tu cuenta. Espera un momento.";
+  try {
+    const { data, error } = await db.auth.signUp({
+      email,
+      password,
+      options: { data: { username, display_name: username } }
+    });
+    if (error) {
+      const detail = (error.message || "").toLowerCase();
+      if (detail.includes("already") || detail.includes("registered") || detail.includes("duplicate")) {
+        message.textContent = "Ese correo o nombre de usuario ya está registrado. Prueba iniciar sesión o elige otro.";
+      } else if (detail.includes("password")) {
+        message.textContent = "La contraseña no cumple los requisitos. Usa al menos 8 caracteres.";
+      } else if (detail.includes("network") || detail.includes("fetch")) {
+        message.textContent = "No se pudo conectar. Revisa tu internet e inténtalo otra vez.";
+      } else {
+        message.textContent = "No se pudo crear la cuenta: " + error.message;
+      }
+      return;
+    }
+    if (!data.user) {
+      message.textContent = "No se pudo confirmar el registro. Revisa los datos e inténtalo otra vez.";
+      return;
+    }
+    if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      message.textContent = "Ese correo ya tiene una cuenta. Intenta iniciar sesión.";
+      return;
+    }
+    if (data.session) {
+      currentUser = data.session.user;
+      message.textContent = "¡Cuenta creada! Bienvenido a 5 PESO.";
+      showApp(true);
+      await loadConversations();
+      await loadStories();
+      subscribeToConversationList();
+      subscribeToNotifications();
+    } else {
+      message.textContent = "¡Registro recibido! Revisa tu correo para confirmar la cuenta y luego inicia sesión.";
+    }
+  } catch (error) {
+    console.error("Error de registro:", error);
+    message.textContent = "Ocurrió un problema al registrarte. Revisa tu conexión e inténtalo de nuevo.";
+  } finally {
+    signupButton.disabled = false;
+    signupButton.textContent = "Crear cuenta";
   }
 };
 
