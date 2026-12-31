@@ -294,6 +294,10 @@ async function loadNotifications() {
         }
       }
       await loadNotifications();
+      toggleNotifications(false);
+      if (row.conversation_id && profile.id) {
+        await openChat(row.conversation_id, profile);
+      }
     };
     notificationsList.append(item);
   });
