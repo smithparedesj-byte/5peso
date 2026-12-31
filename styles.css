@@ -256,3 +256,27 @@ button:disabled{opacity:.55;cursor:wait;transform:none}
 .chat-photo{display:block;width:auto;max-width:min(100%,340px);max-height:360px;margin-top:5px;border:1px solid rgba(190,145,255,.2);border-radius:12px;object-fit:contain;cursor:zoom-in}
 .photo-unavailable{color:#e0b6c0;font-size:12px}
 @media(max-width:760px){.photo-button{flex-basis:40px;min-width:40px}.chat-photo{max-width:min(100%,260px);max-height:300px}}
+
+
+/* Estados de 24 horas */
+.stories-panel{margin-top:14px;padding:12px;border:1px solid rgba(174,128,245,.2);border-radius:15px;background:linear-gradient(135deg,rgba(119,71,176,.15),rgba(24,17,36,.7))}
+.stories-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;color:#bda0e5;font-size:9px;font-weight:800;letter-spacing:.12em}
+.stories-heading button{padding:7px 10px;font-size:10px;letter-spacing:0}
+.stories-list{display:flex;flex-direction:column;gap:5px;max-height:190px;overflow-y:auto}
+.stories-empty{margin:4px 0;color:#9588a4;font-size:11px;line-height:1.5}
+.story-item{display:flex;align-items:center;gap:6px;min-width:0}
+.story-open{display:flex;flex:1;align-items:center;gap:9px;min-width:0;padding:7px;text-align:left;border:1px solid transparent;background:transparent}
+.story-open:hover{border-color:var(--line);background:rgba(255,255,255,.04);transform:none}
+.story-avatar{width:36px;height:36px;flex-basis:36px;border:2px solid #a66bff;border-radius:50%}
+.story-info{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.story-info strong,.story-info small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.story-info strong{font-size:11px}
+.story-info small{color:#a99dbb;font-size:9px}
+.story-delete{width:27px;height:27px;color:#e7b8c5;background:rgba(255,255,255,.05);font-size:17px}
+.story-form{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.story-form textarea{width:100%;min-height:70px;padding:10px;color:var(--text);border:1px solid rgba(184,145,232,.2);border-radius:10px;background:#0e0a16;font:inherit;font-size:12px;resize:vertical}
+.story-file-label{color:#cbb3e9;font-size:10px}
+.story-form input[type=file]{min-height:0;padding:8px;font-size:10px}
+.story-form-actions{display:flex;justify-content:flex-end;gap:7px}
+.story-form-actions button{padding:9px 12px;font-size:10px}
+#storyMessage{margin:0;color:#d8baff;font-size:10px;overflow-wrap:anywhere}
