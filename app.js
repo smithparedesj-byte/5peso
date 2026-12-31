@@ -893,6 +893,14 @@ async function openChat(conversationId, user) {
   searchButton.setAttribute("aria-label", "Buscar mensajes");
   head.append(searchButton);
 
+  const galleryButton = document.createElement("button");
+  galleryButton.type = "button";
+  galleryButton.className = "chat-search-button gallery-toggle";
+  galleryButton.textContent = "▦";
+  galleryButton.title = "Galería compartida";
+  galleryButton.setAttribute("aria-label", "Galería compartida");
+  head.append(galleryButton);
+
   const searchPanel = document.createElement("div");
   searchPanel.className = "chat-search-panel";
   searchPanel.hidden = true;
@@ -950,6 +958,40 @@ async function openChat(conversationId, user) {
     });
   });
 
+  const galleryPanel = document.createElement("section");
+  galleryPanel.className = "shared-gallery-panel";
+  galleryPanel.hidden = true;
+  const galleryHeading = document.createElement("strong");
+  galleryHeading.textContent = "Fotos compartidas";
+  const galleryGrid = document.createElement("div");
+  galleryGrid.className = "shared-gallery-grid";
+  galleryPanel.append(galleryHeading, galleryGrid);
+  galleryButton.onclick = async () => {
+    galleryPanel.hidden = !galleryPanel.hidden;
+    if (galleryPanel.hidden) return;
+    galleryGrid.textContent = "Cargando fotos...";
+    const { data: photos, error: photoError } = await db.from("messages")
+      .select("id,attachment_path,created_at")
+      .eq("conversation_id", conversationId)
+      .not("attachment_path", "is", null)
+      .order("created_at", { ascending: false });
+    galleryGrid.innerHTML = "";
+    if (photoError) { galleryGrid.textContent = "No se pudo cargar la galería: " + photoError.message; return; }
+    if (!photos?.length) { galleryGrid.textContent = "Todavía no hay fotos compartidas."; return; }
+    for (const photo of photos) {
+      const { data: signed, error: signError } = await db.storage.from("chat-photos").createSignedUrl(photo.attachment_path, 900);
+      if (signError) continue;
+      const image = document.createElement("img");
+      image.src = signed.signedUrl;
+      image.alt = "Foto compartida";
+      image.loading = "lazy";
+      image.title = new Date(photo.created_at).toLocaleString("es-DO");
+      image.onclick = () => window.open(signed.signedUrl, "_blank", "noopener");
+      galleryGrid.append(image);
+    }
+    if (!galleryGrid.children.length) galleryGrid.textContent = "No se pudieron abrir las fotos."; 
+  };
+
   const messages = document.createElement("div");
   messages.id = "chatMessages";
   messages.className = "chat-messages";
@@ -997,6 +1039,23 @@ async function openChat(conversationId, user) {
   photoInput.accept = "image/jpeg,image/png,image/webp,image/gif";
   photoInput.hidden = true;
   photoInput.setAttribute("aria-label", "Seleccionar foto");
+  const stickerButton = document.createElement("button");
+  stickerButton.type = "button";
+  stickerButton.className = "sticker-button";
+  stickerButton.textContent = "☺";
+  stickerButton.title = "Stickers y emojis";
+  stickerButton.setAttribute("aria-label", "Abrir stickers y emojis");
+  const stickerPicker = document.createElement("div");
+  stickerPicker.className = "sticker-picker";
+  stickerPicker.hidden = true;
+  ["😀","😂","🥹","😍","😎","🤩","🥳","🤔","😴","😭","🔥","❤️","💜","👍","👏","🙏","🎉","⭐","🌈","🐱","🐶","🍕","⚽","🎮"].forEach(symbol => {
+    const option = document.createElement("button");
+    option.type = "button"; option.textContent = symbol; option.title = "Enviar " + symbol;
+    option.onclick = () => { input.value += symbol; input.focus(); stickerPicker.hidden = true; };
+    stickerPicker.append(option);
+  });
+  stickerButton.onclick = () => { stickerPicker.hidden = !stickerPicker.hidden; };
+
   const photoButton = document.createElement("button");
   photoButton.type = "button";
   photoButton.className = "photo-button";
@@ -1162,8 +1221,8 @@ async function openChat(conversationId, user) {
   send.type = "button";
   send.className = "send-button";
   send.textContent = "Enviar";
-  composer.append(replyBar, photoButton, locationButton, recordButton, input, send, photoInput);
-  chatArea.append(head, searchPanel, pinnedPanel, messages, typingIndicator, composer);
+  composer.append(replyBar, stickerPicker, stickerButton, photoButton, locationButton, recordButton, input, send, photoInput);
+  chatArea.append(head, searchPanel, pinnedPanel, galleryPanel, messages, typingIndicator, composer);
 
   function sendTypingState(typing) {
     if (!activeRealtimeChannel) return;
@@ -1355,6 +1414,13 @@ async function openChat(conversationId, user) {
           playButton.className = "voice-play-button";
           playButton.textContent = "▶";
           playButton.setAttribute("aria-label", "Reproducir audio");
+          const waveform = document.createElement("div");
+          waveform.className = "voice-waveform";
+          for (let i = 0; i < 26; i++) {
+            const bar = document.createElement("i");
+            bar.style.setProperty("--wave-height", (5 + ((i * 17 + msg.id.charCodeAt(i % msg.id.length)) % 19)) + "px");
+            waveform.append(bar);
+          }
           const timeline = document.createElement("input");
           timeline.type = "range";
           timeline.className = "voice-timeline";
@@ -1405,7 +1471,7 @@ async function openChat(conversationId, user) {
               player.currentTime = Number(timeline.value) / 100 * player.duration;
             }
           });
-          audioWrap.append(playButton, timeline, durationLabel, player);
+          audioWrap.append(playButton, waveform, timeline, durationLabel, player);
           bubble.append(audioWrap);
         }
       }
