@@ -1004,11 +1004,63 @@ async function openChat(conversationId, user) {
   photoButton.title = "Enviar una foto";
   photoButton.setAttribute("aria-label", "Enviar una foto");
   photoButton.onclick = () => photoInput.click();
+
+  const locationButton = document.createElement("button");
+  locationButton.type = "button";
+  locationButton.className = "location-button";
+  locationButton.textContent = "📍";
+  locationButton.title = "Compartir mi ubicación GPS";
+  locationButton.setAttribute("aria-label", "Compartir mi ubicación GPS");
+  locationButton.onclick = async () => {
+    if (!navigator.geolocation) {
+      alert("Este navegador no permite obtener la ubicación.");
+      return;
+    }
+    const approved = window.confirm(
+      "5 PESO solicitará tu ubicación GPS exacta. Si aceptas el permiso del navegador, podrás confirmar antes de enviarla a esta conversación privada. ¿Continuar?"
+    );
+    if (!approved) return;
+    locationButton.disabled = true;
+    locationButton.textContent = "…";
+    navigator.geolocation.getCurrentPosition(async position => {
+      const latitude = position.coords.latitude;
+      const longitude = position.coords.longitude;
+      const accuracy = Math.round(position.coords.accuracy);
+      const mapUrl = "https://www.google.com/maps?q=" +
+        encodeURIComponent(latitude + "," + longitude);
+      const sendLocation = window.confirm(
+        "Ubicación obtenida (precisión aproximada: " + accuracy +
+        " metros). ¿Enviar este punto exacto a la persona de este chat?"
+      );
+      if (sendLocation) {
+        const { error } = await db.from("messages").insert({
+          conversation_id: conversationId,
+          sender_id: currentUser.id,
+          content: "📍 Mi ubicación: " + mapUrl
+        });
+        if (error) alert("No se pudo enviar la ubicación: " + error.message);
+        else {
+          await loadMessages();
+          await loadConversations();
+        }
+      }
+      locationButton.disabled = false;
+      locationButton.textContent = "📍";
+    }, error => {
+      locationButton.disabled = false;
+      locationButton.textContent = "📍";
+      const reason = error.code === 1 ? "Permiso denegado. Activa la ubicación para este sitio en el navegador."
+        : error.code === 2 ? "No se pudo determinar tu ubicación. Comprueba el GPS."
+        : "La solicitud tardó demasiado. Inténtalo de nuevo.";
+      alert(reason);
+    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  };
+
   const send = document.createElement("button");
   send.type = "button";
   send.className = "send-button";
   send.textContent = "Enviar";
-  composer.append(replyBar, photoButton, input, send, photoInput);
+  composer.append(replyBar, photoButton, locationButton, input, send, photoInput);
   chatArea.append(head, searchPanel, pinnedPanel, messages, typingIndicator, composer);
 
   function sendTypingState(typing) {
