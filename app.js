@@ -1140,6 +1140,19 @@ async function openChat(conversationId, user) {
         picker.append(option);
       });
       addReaction.onclick = () => { picker.hidden = !picker.hidden; };
+      bubble.addEventListener("dblclick", async event => {
+        if (event.target.closest("button")) return;
+        const heart = "❤️";
+        const existing = messageReactions.find(item => item.user_id === currentUser.id && item.emoji === heart);
+        const result = existing
+          ? await db.from("message_reactions").delete().eq("id", existing.id)
+          : await db.from("message_reactions").insert({ message_id: msg.id, user_id: currentUser.id, emoji: heart });
+        if (result.error) {
+          alert("No se pudo actualizar la reacción: " + result.error.message);
+          return;
+        }
+        await loadMessages();
+      });
       reactionBar.append(addReaction);
       bubble.append(reactionBar, picker);
 
