@@ -128,6 +128,8 @@ document.getElementById("signin").onclick = async () => {
 };
 
 document.getElementById("logout").onclick = async () => {
+  if (activeCall) await finishCall(true);
+  if (callSignalChannel) await db.removeChannel(callSignalChannel);
   if (activeRealtimeChannel) await db.removeChannel(activeRealtimeChannel);
   if (listRealtimeChannel) await db.removeChannel(listRealtimeChannel);
   const { error } = await db.auth.signOut();
