@@ -113,21 +113,21 @@ jobs:
       - name: Sincronizar archivos web
         run: npx cap sync android
 
-      - name: Configurar firma permanente
-        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' }}
+      - name: Configurar firma permanente si existen los secretos
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          test -n "$ANDROID_KEYSTORE_BASE64"
-          test -n "$ANDROID_KEYSTORE_PASSWORD"
-          test -n "$ANDROID_KEY_ALIAS"
-          test -n "$ANDROID_KEY_PASSWORD"
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/5peso-release.jks
-          echo "ANDROID_KEYSTORE_FILE=$GITHUB_WORKSPACE/android/app/5peso-release.jks" >> "$GITHUB_ENV"
-          python3 - <<'PY'
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/5peso-release.jks
+            echo "ANDROID_KEYSTORE_FILE=$GITHUB_WORKSPACE/android/app/5peso-release.jks" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "ANDROID_SIGNING_READY=true" >> "$GITHUB_ENV"
+            python3 - <<'PY'
           from pathlib import Path
           p = Path("android/app/build.gradle")
           s = p.read_text()
@@ -147,6 +147,10 @@ jobs:
               s = s.replace("        release {", "        release {\\n            signingConfig signingConfigs.release", 1)
           p.write_text(s)
           PY
+          else
+            echo "ANDROID_SIGNING_READY=false" >> "$GITHUB_ENV"
+            echo "Firma permanente aún no configurada; se generará APK de prueba."
+          fi
 
       - name: Asignar versión Android
         run: |
@@ -160,14 +164,23 @@ jobs:
           p.write_text(s)
           PY
 
-      - name: Compilar APK de prueba
+      - name: Compilar APK
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: |
+          if [ "$ANDROID_SIGNING_READY" = "true" ]; then
+            ./gradlew assembleRelease
+          else
+            ./gradlew assembleDebug
+          fi
 
       - name: Preparar APK con versión
         run: |
           mkdir -p release
-          cp android/app/build/outputs/apk/debug/app-debug.apk "release/5PESO-v1.0.$GITHUB_RUN_NUMBER.apk"
+          if [ "$ANDROID_SIGNING_READY" = "true" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk "release/5PESO-v1.0.$GITHUB_RUN_NUMBER.apk"
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk "release/5PESO-v1.0.$GITHUB_RUN_NUMBER.apk"
+          fi
 
       - name: Guardar APK como artefacto
         uses: actions/upload-artifact@v4
